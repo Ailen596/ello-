@@ -1,8 +1,9 @@
 [ {
-  "nombre" : "guadalupe",
-  "email" : "lupe@gmail.com",
-  "disponible" : false
-}, {
-  "nombre" : "sol",
-  "email" : "sol@gmail.com"
-} ]
+  "nombre" : "Pedro",
+  "disponible" : false,
+  "apellido" : "",
+  "dni" : "",
+  "edad" : 0,
+  "contrasena" : "",
+  "gmail" : "pedro@gmail.com",
+  "fechaRegistro"
