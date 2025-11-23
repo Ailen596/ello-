@@ -2,6 +2,7 @@ package Main;
 
 import Viajes.*;
 import javafx.stage.Stage;
+
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -14,6 +15,7 @@ public class AppController {
 
     // Estado de sesión
     private Usuario usuarioActual;
+    private TipoUsuario rolSeleccionado; // ⭐ NUEVO: Guardar qué rol eligió el usuario
     private String origenSeleccionado;
     private String destinoSeleccionado;
     private Ruta rutaActual;
@@ -21,6 +23,46 @@ public class AppController {
     public AppController(Stage stage) {
         this.stage = stage;
         this.sistema = new SistemaFachada();
+
+        // ✅ DIAGNÓSTICO - ELIMINAR DESPUÉS DE PROBAR
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("🧪 TEST DE DIAGNÓSTICO DEL SISTEMA");
+        System.out.println("=".repeat(60));
+
+        // Test 1: Registrar usuario de prueba
+        System.out.println("\n📝 TEST 1: Registrando usuario de prueba...");
+        boolean registrado = sistema.registrarCliente(
+                "TestDiag",
+                "Usuario",
+                "99999999",
+                25,
+                "test123",
+                "testdiag@gmail.com"
+        );
+        System.out.println("Resultado: " + (registrado ? "✅ REGISTRADO" : "❌ FALLÓ"));
+
+        // Test 2: Verificar que se guardó
+        System.out.println("\n🔍 TEST 2: Verificando archivo...");
+        Usuario usuarioTest = sistema.obtenerUsuario("testdiag@gmail.com");
+        if (usuarioTest != null) {
+            System.out.println("✅ Usuario encontrado en memoria:");
+            System.out.println("   Nombre: " + usuarioTest.nombreCompleto());
+            System.out.println("   Email: " + usuarioTest.getGmail());
+            System.out.println("   Contraseña guardada: " + usuarioTest.getContrasena());
+        } else {
+            System.out.println("❌ Usuario NO encontrado en memoria");
+        }
+
+        // Test 3: Intentar login
+        System.out.println("\n🔐 TEST 3: Probando login con contraseña correcta...");
+        ResultadoLogin resultadoLogin = sistema.iniciarSesion("testdiag@gmail.com", "test123");
+        System.out.println("Resultado: " + resultadoLogin);
+
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("FIN DEL DIAGNÓSTICO - Revisa los mensajes arriba ⬆️");
+        System.out.println("=".repeat(60) + "\n");
+        // FIN DIAGNÓSTICO
+
         this.navegador = new NavegadorPantallas(stage);
         this.uiFactory = new UIFactory(this, stage);
 
@@ -38,6 +80,7 @@ public class AppController {
         navegador.registrarPantalla(Pantalla.REGISTRO_CLIENTE, () -> uiFactory.crearPantallaRegistroCliente());
         navegador.registrarPantalla(Pantalla.REGISTRO_CONDUCTOR, () -> uiFactory.crearPantallaRegistroConductor());
         navegador.registrarPantalla(Pantalla.LOGIN, () -> uiFactory.crearPantallaLogin());
+        navegador.registrarPantalla(Pantalla.SELECCION_ROL_LOGIN, () -> uiFactory.crearPantallaSeleccionRolLogin());
         navegador.registrarPantalla(Pantalla.BIENVENIDA_CLIENTE, () -> uiFactory.crearPantallaBienvenidaCliente());
         navegador.registrarPantalla(Pantalla.DASHBOARD_CONDUCTOR, () -> uiFactory.crearPantallaDashboardConductor());
     }
@@ -71,9 +114,19 @@ public class AppController {
 
     public ResultadoOperacion registrarConductor(String nombre, String apellido, String dni,
                                                  int edad, String contrasena, String gmail,
-                                                 String modeloAuto, String patenteAuto,
-                                                 boolean tieneAire, int capacidad,
-                                                 double latitud, double longitud) {
+                                                 String modelo, String patente,
+                                                 boolean tieneAireParam, int capacidadParam,
+                                                 double latitudParam, double longitudParam) {
+        // Valores por defecto para el vehículo
+        String modeloAuto = "Auto estándar";
+        String patenteAuto = "TEMP-" + dni.substring(Math.max(0, dni.length() - 4));
+        boolean tieneAire = true;
+        int capacidad = 4;
+
+        // Ubicación por defecto: Centro de Rosario
+        double latitud = -32.9468;
+        double longitud = -60.6393;
+
         boolean exitoso = sistema.registrarConductor(
                 nombre, apellido, dni, edad, contrasena, gmail,
                 modeloAuto, patenteAuto, tieneAire, capacidad,
@@ -87,30 +140,74 @@ public class AppController {
         }
     }
 
-    public ResultadoOperacion iniciarSesion(String email) {
+    // ========================================
+    // ✅ MÉTODO CORREGIDO: Ahora usa el rol previamente seleccionado
+    // ========================================
+    public ResultadoOperacion iniciarSesion(String email, String contrasena) {
+        System.out.println("\n🔐 Iniciando sesión...");
+        System.out.println("📧 Email: " + email);
+        System.out.println("🎭 Rol seleccionado: " + rolSeleccionado);
+
         if (email == null || email.trim().isEmpty()) {
             return new ResultadoOperacion(false, "⚠️ Debe ingresar un email");
         }
 
-        ResultadoLogin resultado = sistema.iniciarSesion(email);
+        if (contrasena == null || contrasena.trim().isEmpty()) {
+            return new ResultadoOperacion(false, "⚠️ Debe ingresar una contraseña");
+        }
+
+        // Intentar login
+        ResultadoLogin resultado = sistema.iniciarSesion(email, contrasena);
+        System.out.println("🎯 Resultado del login: " + resultado);
 
         switch (resultado) {
             case CLIENTE_LOGUEADO:
+                // ✅ Verificar que el rol seleccionado coincida
+                if (rolSeleccionado == TipoUsuario.CONDUCTOR) {
+                    return new ResultadoOperacion(false,
+                            "❌ Esta cuenta es de CLIENTE, no de CONDUCTOR.\n" +
+                                    "Vuelve y selecciona 'Iniciar como Cliente'");
+                }
+
+                // Guardar usuario en sesión y navegar
                 usuarioActual = sistema.obtenerUsuario(email);
                 navegarA(Pantalla.BIENVENIDA_CLIENTE);
-                return new ResultadoOperacion(true, "Login exitoso como cliente");
+                return new ResultadoOperacion(true, "✅ Bienvenido!");
 
             case CONDUCTOR_LOGUEADO:
+                // ✅ Verificar que el rol seleccionado coincida
+                if (rolSeleccionado == TipoUsuario.CLIENTE) {
+                    return new ResultadoOperacion(false,
+                            "❌ Esta cuenta es de CONDUCTOR, no de CLIENTE.\n" +
+                                    "Vuelve y selecciona 'Iniciar como Conductor'");
+                }
+
+                // Guardar usuario en sesión y navegar
                 usuarioActual = sistema.obtenerUsuario(email);
                 navegarA(Pantalla.DASHBOARD_CONDUCTOR);
-                return new ResultadoOperacion(true, "Login exitoso como conductor");
+                return new ResultadoOperacion(true, "✅ Bienvenido!");
 
             case USUARIO_NO_ENCONTRADO:
                 return new ResultadoOperacion(false, "❌ Usuario no encontrado");
 
+            case CONTRASENA_INCORRECTA:
+                return new ResultadoOperacion(false, "❌ Contraseña incorrecta");
+
             default:
                 return new ResultadoOperacion(false, "❌ Error al iniciar sesión");
         }
+    }
+
+    // ========================================
+    // ✅ MÉTODO MODIFICADO: Ahora solo guarda el rol, no navega
+    // ========================================
+    /**
+     * Guarda el rol que el usuario seleccionó ANTES de hacer login.
+     * El login real se hace en iniciarSesion() después de ingresar credenciales.
+     */
+    public void seleccionarRol(TipoUsuario rol) {
+        this.rolSeleccionado = rol;
+        System.out.println("✅ Rol seleccionado: " + rol);
     }
 
     public void cerrarSesion() {
@@ -119,6 +216,7 @@ public class AppController {
         }
 
         usuarioActual = null;
+        rolSeleccionado = null; // ⭐ Limpiar también el rol
         origenSeleccionado = null;
         destinoSeleccionado = null;
         rutaActual = null;

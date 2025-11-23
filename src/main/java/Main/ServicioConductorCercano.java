@@ -28,9 +28,19 @@ public class ServicioConductorCercano {
      */
     public Optional<Conductor> encontrarMasCercano(List<Conductor> conductores,
                                                    Coordenada ubicacionCliente) {
+        // DEBUG: Imprime información de búsqueda
+        System.out.println("🔍 Buscando conductor más cercano...");
+        System.out.println("📍 Ubicación cliente: " + ubicacionCliente);
+        System.out.println("👥 Total conductores: " + conductores.size());
+
+        long disponibles = conductores.stream()
+                .filter(Conductor::isDisponible)
+                .count();
+        System.out.println("✅ Conductores disponibles: " + disponibles);
+
         return conductores.stream()
                 // 1. Filtrar solo disponibles
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
 
                 // 2. Ordenar por distancia (menor a mayor)
                 .sorted(Comparator.comparingDouble(
@@ -59,8 +69,8 @@ public class ServicioConductorCercano {
 
         // Buscar primero entre conductores premium
         Optional<Conductor> conductorPremium = conductores.stream()
-                .filter(Conductor::disponible)
-                .filter(Conductor::esPremium)
+                .filter(Conductor::isDisponible)
+                .filter(Conductor::isPremium)
                 .sorted(Comparator.comparingDouble(c -> c.distanciaA(ubicacionCliente)))
                 .findFirst();
 
@@ -81,7 +91,7 @@ public class ServicioConductorCercano {
                                                           Coordenada ubicacionCliente,
                                                           int cantidad) {
         return conductores.stream()
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
                 .map(conductor -> new ConductorConDistancia(
                         conductor,
                         conductor.distanciaA(ubicacionCliente)
@@ -103,16 +113,16 @@ public class ServicioConductorCercano {
         long totalConductores = conductores.size();
 
         long disponibles = conductores.stream()
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
                 .count();
 
         long premium = conductores.stream()
-                .filter(Conductor::disponible)
-                .filter(Conductor::esPremium)
+                .filter(Conductor::isDisponible)
+                .filter(Conductor::isPremium)
                 .count();
 
         double distanciaPromedio = conductores.stream()
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
                 .mapToDouble(c -> c.distanciaA(ubicacionCliente))
                 .average()
                 .orElse(0.0);
@@ -144,7 +154,7 @@ public class ServicioConductorCercano {
                                            Coordenada ubicacionCliente,
                                            double radioKm) {
         return conductores.stream()
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
                 .filter(conductor -> conductor.distanciaA(ubicacionCliente) <= radioKm)
                 .toList();
     }
@@ -161,13 +171,68 @@ public class ServicioConductorCercano {
             Coordenada ubicacionCliente) {
 
         return conductores.stream()
-                .filter(Conductor::disponible)
+                .filter(Conductor::isDisponible)
                 .collect(java.util.stream.Collectors.groupingBy(conductor -> {
                     double distancia = conductor.distanciaA(ubicacionCliente);
                     if (distancia <= 2.0) return ProximidadCategoria.CERCA;
                     if (distancia <= 5.0) return ProximidadCategoria.MEDIO;
                     return ProximidadCategoria.LEJOS;
                 }));
+    }
+
+    /**
+     * Método de debug para verificar conductores disponibles
+     */
+    public void debugConductores(List<Conductor> conductores, Coordenada ubicacionCliente) {
+        System.out.println("\n═══════════════════════════════════════");
+        System.out.println("🔧 DEBUG: INFORMACIÓN DE CONDUCTORES");
+        System.out.println("═══════════════════════════════════════");
+        System.out.println("📊 Total conductores: " + conductores.size());
+        System.out.println("📍 Ubicación cliente: " + ubicacionCliente);
+        System.out.println();
+
+        if (conductores.isEmpty()) {
+            System.out.println("⚠️  NO HAY CONDUCTORES REGISTRADOS");
+            System.out.println("═══════════════════════════════════════\n");
+            return;
+        }
+
+        System.out.println("👥 LISTADO DE CONDUCTORES:");
+        System.out.println("───────────────────────────────────────");
+
+        for (int i = 0; i < conductores.size(); i++) {
+            Conductor c = conductores.get(i);
+            double distancia = c.distanciaA(ubicacionCliente);
+
+            System.out.printf("%d. %s%n", (i + 1), c.nombreCompleto());
+            System.out.printf("   └─ Disponible: %s%n", c.isDisponible() ? "✅ SÍ" : "❌ NO");
+            System.out.printf("   └─ Premium: %s%n", c.isPremium() ? "⭐ SÍ" : "NO");
+            System.out.printf("   └─ Ubicación: %s%n", c.getUbicacion());
+            System.out.printf("   └─ Distancia: %.2f km%n", distancia);
+            System.out.printf("   └─ Auto: %s (%s)%n", c.getModeloAuto(), c.getPatenteAuto());
+            System.out.println();
+        }
+
+        long disponibles = conductores.stream()
+                .filter(Conductor::isDisponible)
+                .count();
+
+        System.out.println("───────────────────────────────────────");
+        System.out.printf("✅ Disponibles: %d de %d (%.0f%%)%n",
+                disponibles, conductores.size(),
+                (disponibles * 100.0 / conductores.size()));
+
+        Optional<Conductor> masCercano = encontrarMasCercano(conductores, ubicacionCliente);
+        if (masCercano.isPresent()) {
+            Conductor c = masCercano.get();
+            System.out.printf("🎯 Más cercano: %s (%.2f km)%n",
+                    c.nombreCompleto(),
+                    c.distanciaA(ubicacionCliente));
+        } else {
+            System.out.println("❌ NO HAY CONDUCTORES DISPONIBLES");
+        }
+
+        System.out.println("═══════════════════════════════════════\n");
     }
 
     // ========================================
@@ -189,7 +254,7 @@ public class ServicioConductorCercano {
         public String toString() {
             return String.format("%s - %s - %.2f km",
                     conductor.nombreCompleto(),
-                    conductor.esPremium() ? "Premium" : "Estándar",
+                    conductor.isPremium() ? "Premium" : "Estándar",
                     distancia
             );
         }

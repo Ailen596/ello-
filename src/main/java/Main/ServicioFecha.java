@@ -168,8 +168,6 @@ public class ServicioFecha {
      * Cierra el cliente HTTP.
      */
     public void cerrar() {
-        // OkHttpClient maneja sus propios recursos automáticamente
-        // pero podemos forzar el cierre si es necesario
         client.dispatcher().executorService().shutdown();
         client.connectionPool().evictAll();
     }

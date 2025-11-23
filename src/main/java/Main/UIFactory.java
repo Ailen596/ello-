@@ -1,6 +1,7 @@
 package Main;
 
 import Viajes.*;
+import Viajes.TipoUsuario;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -65,7 +66,8 @@ public class UIFactory {
         Label lblTitulo = components.crearTituloSeccion("¿Qué deseas hacer?");
 
         Button btnIniciarSesion = components.crearBotonSecundario("Iniciar Sesión");
-        btnIniciarSesion.setOnAction(e -> controller.navegarA(Pantalla.LOGIN));
+        // ✅ CAMBIO: Ahora va PRIMERO a selección de rol
+        btnIniciarSesion.setOnAction(e -> controller.navegarA(Pantalla.SELECCION_ROL_LOGIN));
 
         Button btnRegistrarse = components.crearBotonSecundario("Registrarse por primera vez");
         btnRegistrarse.setOnAction(e -> controller.navegarA(Pantalla.SELECCION_TIPO_REGISTRO));
@@ -110,13 +112,8 @@ public class UIFactory {
     }
 
     // ========================================
-// AGREGA ESTOS MÉTODOS A UIFactory.java
-// REEMPLAZA los métodos crearPantallaRegistro
-// ========================================
-
-// ========================================
-// PANTALLA: REGISTRO CLIENTE COMPLETO
-// ========================================
+    // PANTALLA: REGISTRO CLIENTE COMPLETO
+    // ========================================
 
     public Scene crearPantallaRegistroCliente() {
         ScrollPane scrollPane = new ScrollPane();
@@ -235,9 +232,9 @@ public class UIFactory {
         return new Scene(scrollPane);
     }
 
-// ========================================
-// PANTALLA: REGISTRO CONDUCTOR COMPLETO
-// ========================================
+    // ========================================
+    // PANTALLA: REGISTRO CONDUCTOR COMPLETO
+    // ========================================
 
     public Scene crearPantallaRegistroConductor() {
         ScrollPane scrollPane = new ScrollPane();
@@ -394,9 +391,9 @@ public class UIFactory {
         return new Scene(scrollPane);
     }
 
-// ========================================
-// MÉTODOS AUXILIARES
-// ========================================
+    // ========================================
+    // MÉTODOS AUXILIARES
+    // ========================================
 
     private TextField crearCampoConLabel(String labelText, String prompt) {
         TextField txt = new TextField();
@@ -414,63 +411,122 @@ public class UIFactory {
     }
 
     // ========================================
-    // PANTALLA 4: REGISTRO (UNIFICADA)
+    // PANTALLA: SELECCIÓN DE ROL (ANTES DEL LOGIN)
     // ========================================
 
-    public Scene crearPantallaRegistro(boolean esCliente) {
-        VBox root = new VBox();
+    public Scene crearPantallaSeleccionRolLogin() {
+        VBox root = new VBox(30);
         root.setAlignment(Pos.CENTER);
         root.setPadding(new Insets(50));
-        root.spacingProperty().bind(stage.heightProperty().divide(35));
+        root.setStyle("-fx-background-color: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);");
 
-        String tituloTexto = esCliente ? "Registro de Cliente" : "Registro de Conductor";
-        Label lblTitulo = components.crearTituloSeccion(tituloTexto);
+        Label lblTitulo = new Label("¿Cómo deseas ingresar?");
+        lblTitulo.setStyle("-fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: white;");
 
-        Label lblNombre = components.crearLabelCampo("Nombre:");
-        TextField txtNombre = components.crearCampoTexto("Ingrese su nombre");
+        Label lblSubtitulo = new Label("Selecciona el tipo de cuenta con la que quieres iniciar sesión");
+        lblSubtitulo.setStyle("-fx-font-size: 16px; -fx-text-fill: rgba(255, 255, 255, 0.9);");
+        lblSubtitulo.setWrapText(true);
+        lblSubtitulo.setMaxWidth(500);
+        lblSubtitulo.setAlignment(Pos.CENTER);
 
-        Label lblEmail = components.crearLabelCampo("Email:");
-        TextField txtEmail = components.crearCampoTexto("ejemplo@gmail.com");
-
-        Label lblMensaje = components.crearLabelMensaje();
-
-        Button btnRegistrar = components.crearBotonAccion("Registrarse");
-        btnRegistrar.setOnAction(e -> {
-            String nombre = txtNombre.getText().trim();
-            String email = txtEmail.getText().trim();
-
-            if (nombre.isEmpty() || email.isEmpty()) {
-                components.mostrarMensajeError(lblMensaje, "⚠️ Todos los campos son obligatorios");
-                return;
-            }
-
-            AppController.ResultadoOperacion resultado;
-            if (esCliente) {
-                resultado = controller.registrarCliente(nombre, apellido, dni, edad, contrasena, gmail);
-            } else {
-                resultado = controller.registrarConductor(nombre, apellido, dni, edad, contrasena, gmail);
-            }
-
-            if (resultado.exitoso()) {
-                components.mostrarMensajeExito(lblMensaje, resultado.mensaje());
-                txtNombre.clear();
-                txtEmail.clear();
-            } else {
-                components.mostrarMensajeError(lblMensaje, resultado.mensaje());
-            }
+        // ✅ Botón Cliente - Guarda el rol y va al login
+        Button btnCliente = crearBotonRolGrande(
+                "👤 Iniciar como Cliente",
+                "Buscar y solicitar viajes",
+                "#28a745"
+        );
+        btnCliente.setOnAction(e -> {
+            controller.seleccionarRol(TipoUsuario.CLIENTE);
+            controller.navegarA(Pantalla.LOGIN);
         });
 
-        Button btnVolver = components.crearBotonVolver();
-        btnVolver.setOnAction(e -> controller.navegarA(Pantalla.SELECCION_TIPO_REGISTRO));
+        // ✅ Botón Conductor - Guarda el rol y va al login
+        Button btnConductor = crearBotonRolGrande(
+                "🚗 Iniciar como Conductor",
+                "Ofrecer viajes y ganar dinero",
+                "#007bff"
+        );
+        btnConductor.setOnAction(e -> {
+            controller.seleccionarRol(TipoUsuario.CONDUCTOR);
+            controller.navegarA(Pantalla.LOGIN);
+        });
 
-        root.getChildren().addAll(lblTitulo, lblNombre, txtNombre, lblEmail, txtEmail, btnRegistrar, lblMensaje, btnVolver);
-        components.aplicarGradiente(root, "#a8edea", "#fed6e3");
+        Button btnVolver = new Button("← Volver");
+        btnVolver.setStyle(
+                "-fx-background-color: transparent; " +
+                        "-fx-text-fill: white; " +
+                        "-fx-font-size: 14px; " +
+                        "-fx-cursor: hand; " +
+                        "-fx-underline: true;"
+        );
+        btnVolver.setOnAction(e -> controller.navegarA(Pantalla.LOGIN_REGISTRO));
 
-        return new Scene(root);
+        root.getChildren().addAll(
+                lblTitulo,
+                lblSubtitulo,
+                btnCliente,
+                btnConductor,
+                btnVolver
+        );
+
+        return new Scene(root, 800, 600);
+    }
+
+    /**
+     * Crea un botón grande y estilizado para selección de rol
+     */
+    private Button crearBotonRolGrande(String titulo, String descripcion, String color) {
+        VBox contenido = new VBox(10);
+        contenido.setAlignment(Pos.CENTER);
+        contenido.setPadding(new Insets(20));
+        contenido.setStyle(
+                "-fx-background-color: white; " +
+                        "-fx-background-radius: 15; " +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 10, 0, 0, 5);"
+        );
+        contenido.setPrefSize(400, 100);
+
+        Label lblTitulo = new Label(titulo);
+        lblTitulo.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #333;");
+
+        Label lblDescripcion = new Label(descripcion);
+        lblDescripcion.setStyle("-fx-font-size: 14px; -fx-text-fill: #666;");
+
+        contenido.getChildren().addAll(lblTitulo, lblDescripcion);
+
+        Button btn = new Button();
+        btn.setGraphic(contenido);
+        btn.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand;");
+        btn.setPrefSize(420, 120);
+
+        // Efecto hover
+        btn.setOnMouseEntered(e -> {
+            contenido.setStyle(
+                    "-fx-background-color: " + color + "; " +
+                            "-fx-background-radius: 15; " +
+                            "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 15, 0, 0, 8); " +
+                            "-fx-scale-x: 1.05; " +
+                            "-fx-scale-y: 1.05;"
+            );
+            lblTitulo.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;");
+            lblDescripcion.setStyle("-fx-font-size: 14px; -fx-text-fill: rgba(255, 255, 255, 0.95);");
+        });
+
+        btn.setOnMouseExited(e -> {
+            contenido.setStyle(
+                    "-fx-background-color: white; " +
+                            "-fx-background-radius: 15; " +
+                            "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 10, 0, 0, 5);"
+            );
+            lblTitulo.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #333;");
+            lblDescripcion.setStyle("-fx-font-size: 14px; -fx-text-fill: #666;");
+        });
+
+        return btn;
     }
 
     // ========================================
-    // PANTALLA 5: LOGIN
+    // PANTALLA: LOGIN
     // ========================================
 
     public Scene crearPantallaLogin() {
@@ -481,15 +537,26 @@ public class UIFactory {
 
         Label lblTitulo = components.crearTituloSeccion("Iniciar Sesión");
 
+        // CAMPO EMAIL
         Label lblEmail = components.crearLabelCampo("Email:");
         TextField txtEmail = components.crearCampoTexto("ejemplo@gmail.com");
+
+        // CAMPO CONTRASEÑA
+        Label lblContrasena = components.crearLabelCampo("Contraseña:");
+        PasswordField txtContrasena = new PasswordField();
+        txtContrasena.setPromptText("Ingresa tu contraseña");
+        txtContrasena.setMaxWidth(300);
+        txtContrasena.setPrefHeight(40);
+        txtContrasena.setStyle("-fx-font-size: 14px;");
 
         Label lblMensaje = components.crearLabelMensaje();
 
         Button btnLogin = components.crearBotonAccion("Ingresar");
         btnLogin.setOnAction(e -> {
             String email = txtEmail.getText().trim();
-            AppController.ResultadoOperacion resultado = controller.iniciarSesion(email);
+            String contrasena = txtContrasena.getText();
+
+            AppController.ResultadoOperacion resultado = controller.iniciarSesion(email, contrasena);
 
             if (!resultado.exitoso()) {
                 components.mostrarMensajeError(lblMensaje, resultado.mensaje());
@@ -497,9 +564,20 @@ public class UIFactory {
         });
 
         Button btnVolver = components.crearBotonVolver();
-        btnVolver.setOnAction(e -> controller.navegarA(Pantalla.LOGIN_REGISTRO));
+        // ✅ CAMBIO: Volver ahora va a selección de rol
+        btnVolver.setOnAction(e -> controller.navegarA(Pantalla.SELECCION_ROL_LOGIN));
 
-        root.getChildren().addAll(lblTitulo, lblEmail, txtEmail, btnLogin, lblMensaje, btnVolver);
+        root.getChildren().addAll(
+                lblTitulo,
+                lblEmail,
+                txtEmail,
+                lblContrasena,
+                txtContrasena,
+                btnLogin,
+                lblMensaje,
+                btnVolver
+        );
+
         components.aplicarGradiente(root, "#ffecd2", "#fcb69f");
 
         return new Scene(root);
@@ -691,7 +769,7 @@ public class UIFactory {
         lblMensaje.setVisible(false);
     }
 
-    // ✅ NUEVO MÉTODO: Botón con precio
+    // ✅ MÉTODO: Botón con precio
     private Button crearBotonViajeConPrecio(String tipo, SistemaFachada.ResultadoPrecio precio, String color) {
         String textoPrecio;
         if (precio.descuentoPorcentaje() > 0) {

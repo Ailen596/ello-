@@ -69,10 +69,8 @@ public class GooglePlacesService {
         for (AutocompletePrediction p : predictions) {
             resultados.add(p.description);
         }
-
         return resultados;
     }
-
     public void cerrar() {
         context.shutdown();
     }

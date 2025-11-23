@@ -16,10 +16,24 @@ public class SistemaFachada {
     public SistemaFachada() {
         this.gestorUsuarios = new GestorUsuarios();
         this.sistema = new Sistema(gestorUsuarios);
-        this.placesService = new GooglePlacesService("AIzaSyB6uynr_3ELge4l5JrkDNGh3JYs-zO53DI");
+        this.placesService = new GooglePlacesService("AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0");
         this.distanceCalculator = new DistanceCalculator();
         this.sistemaTarifas = new SistemaTarifas();
         this.sistemaDescuentos = new SistemaDescuentos();
+
+        // Inicializar conductores por defecto
+        inicializarConductoresPorDefecto();
+
+        // DEBUG: Verificar guardado
+        System.out.println("\n🔍 VERIFICANDO GUARDADO:");
+        java.io.File archivo = new java.io.File("usuarios.json");
+        System.out.println("¿Existe usuarios.json? " + archivo.exists());
+        System.out.println("Ruta completa: " + archivo.getAbsolutePath());
+        System.out.println("¿Se puede escribir? " + archivo.canWrite());
+        if (archivo.exists()) {
+            System.out.println("Tamaño del archivo: " + archivo.length() + " bytes");
+        }
+        System.out.println("════════════════════════════════════════\n");
     }
 
     // ========================================
@@ -43,8 +57,9 @@ public class SistemaFachada {
         );
     }
 
-    public ResultadoLogin iniciarSesion(String email) {
-        return sistema.iniciarSesionYActivar(email);
+    // ✅ CAMBIADO: Ahora pide email Y contraseña
+    public ResultadoLogin iniciarSesion(String email, String contrasena) {
+        return sistema.iniciarSesionYActivar(email, contrasena);
     }
 
     public Usuario obtenerUsuario(String email) {
@@ -160,6 +175,47 @@ public class SistemaFachada {
         sistema.agregarViaje(viaje);
 
         return new ResultadoViaje(true, "Viaje creado exitosamente", viaje);
+    }
+
+    // ========================================
+    // INICIALIZACIÓN DE CONDUCTORES POR DEFECTO
+    // ========================================
+
+    private void inicializarConductoresPorDefecto() {
+        List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
+
+        if (conductores.isEmpty()) {
+            System.out.println("⚠️ No hay conductores. Creando conductores por defecto...");
+
+            String[][] datosConductores = {
+                    {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com", "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
+                    {"María", "González", "31234567", "32", "maria123", "maria@gmail.com", "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
+                    {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com", "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
+                    {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com", "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
+                    {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com", "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
+            };
+
+            for (String[] datos : datosConductores) {
+                gestorUsuarios.registrarConductor(
+                        datos[0],  // nombre
+                        datos[1],  // apellido
+                        datos[2],  // dni
+                        Integer.parseInt(datos[3]),  // edad
+                        datos[4],  // contraseña
+                        datos[5],  // gmail
+                        datos[6],  // modeloAuto
+                        datos[7],  // patenteAuto
+                        true,      // tieneAire
+                        4,         // capacidad
+                        Double.parseDouble(datos[8]),  // latitud
+                        Double.parseDouble(datos[9])   // longitud
+                );
+            }
+
+            System.out.println("✅ 5 conductores creados exitosamente");
+        } else {
+            System.out.println("✅ Ya hay " + conductores.size() + " conductores disponibles");
+        }
     }
 
     // ========================================

@@ -1,46 +1,46 @@
 package Main;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 
 public final class Conductor extends Usuario {
+
+    //  AGREGAR serialVersionUID (OBLIGATORIO)
+    private static final long serialVersionUID = 2L;
 
     private boolean disponible;
     private boolean premium;
     private Coordenada ubicacion;
-
-    // NUEVOS CAMPOS
     private String modeloAuto;
     private String patenteAuto;
     private boolean tieneAireAcondicionado;
     private int capacidadPasajeros;
 
-    // Constructor vacío para Jackson
+    // Constructor vacío
     public Conductor() {
         super();
-        this.disponible = false;
+        this.disponible = true;
         this.premium = false;
-        this.ubicacion = new Coordenada(-32.9468, -60.6393); // Rosario por defecto
+        this.ubicacion = new Coordenada(-32.9468, -60.6393);
         this.modeloAuto = "";
         this.patenteAuto = "";
         this.tieneAireAcondicionado = false;
         this.capacidadPasajeros = 4;
     }
 
-    // Constructor COMPLETO
+    //  Constructor simplificado para registro (ESTE ES EL QUE USAS)
     public Conductor(String nombre, String apellido, String dni, int edad,
                      String contrasena, String gmail,
                      String modeloAuto, String patenteAuto,
-                     boolean tieneAireAcondicionado, int capacidadPasajeros,
+                     boolean tieneAire, int capacidad,
                      double latitud, double longitud) {
         super(nombre, apellido, dni, edad, contrasena, gmail);
-        this.disponible = false;
+        this.disponible = true;
         this.premium = false;
         this.ubicacion = new Coordenada(latitud, longitud);
         this.modeloAuto = modeloAuto;
         this.patenteAuto = patenteAuto;
-        this.tieneAireAcondicionado = tieneAireAcondicionado;
-        this.capacidadPasajeros = capacidadPasajeros;
+        this.tieneAireAcondicionado = tieneAire;
+        this.capacidadPasajeros = capacidad;
     }
 
     // GETTERS Y SETTERS
@@ -67,9 +67,6 @@ public final class Conductor extends Usuario {
     public int getCapacidadPasajeros() { return capacidadPasajeros; }
     public void setCapacidadPasajeros(int capacidad) { this.capacidadPasajeros = capacidad; }
 
-    /**
-     * Calcula la distancia a una ubicación usando la fórmula de Haversine
-     */
     public double distanciaA(Coordenada otra) {
         if (this.ubicacion == null || otra == null) {
             return Double.MAX_VALUE;
@@ -78,14 +75,17 @@ public final class Conductor extends Usuario {
     }
 
     // ========================================
-    // RECORD COORDENADA
+    // RECORD COORDENADA (también debe ser Serializable)
     // ========================================
 
-    public record Coordenada(double latitud, double longitud) {
+    // AGREGAR implements Serializable al record
+    public record Coordenada(double latitud, double longitud) implements Serializable {
+
+        // Los records también necesitan serialVersionUID
+        private static final long serialVersionUID = 100L;
 
         public double distanciaA(Coordenada otra) {
-            final int R = 6371; // Radio de la Tierra en km
-
+            final int R = 6371;
             double latDistance = Math.toRadians(otra.latitud - this.latitud);
             double lonDistance = Math.toRadians(otra.longitud - this.longitud);
 

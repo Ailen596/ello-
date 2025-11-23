@@ -14,7 +14,7 @@ import javafx.stage.Stage;
 public class UIComponents {
 
     private final Stage stage;
-    private static final String API_KEY = "AIzaSyB6uynr_3ELge4l5JrkDNGh3JYs-zO53DI";
+    private static final String API_KEY = "AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0";
 
     public UIComponents(Stage stage) {
         this.stage = stage;
@@ -143,21 +143,37 @@ public class UIComponents {
         Label lblMapa = new Label("📍 Visualización del recorrido:");
         lblMapa.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 20 0 10 0;");
 
+        // Info de la ruta
+        Label lblInfo = new Label(String.format(
+                "📏 Distancia: %s  |  ⏱️ Tiempo estimado: %s",
+                ruta.distanciaTexto(),
+                ruta.tiempoTexto()
+        ));
+        lblInfo.setStyle(
+                "-fx-font-size: 14px; -fx-text-fill: #4CAF50; -fx-font-weight: bold; " +
+                        "-fx-padding: 5 0 10 0; -fx-background-color: #E8F5E9; " +
+                        "-fx-background-radius: 5; -fx-padding: 10;"
+        );
+        lblInfo.setMaxWidth(650);
+
         javafx.scene.web.WebView webView = new javafx.scene.web.WebView();
-        webView.setPrefHeight(400);
+        webView.setPrefHeight(450);
         webView.setPrefWidth(650);
 
         String htmlContent = generarHTMLMapaIframe(ruta.linkMapa());
         webView.getEngine().loadContent(htmlContent);
 
-        Button btnVerMapaCompleto = new Button("🗺️ Ver mapa completo en navegador");
+        Button btnVerMapaCompleto = new Button("🗺️ Abrir en Google Maps");
         btnVerMapaCompleto.setStyle(
                 "-fx-font-size: 13px; -fx-padding: 10 20; -fx-background-color: #2196F3; " +
-                        "-fx-text-fill: white; -fx-background-radius: 5; -fx-font-weight: bold;"
+                        "-fx-text-fill: white; -fx-background-radius: 5; -fx-font-weight: bold; " +
+                        "-fx-cursor: hand;"
         );
         btnVerMapaCompleto.setOnAction(e -> abrirEnNavegador(ruta.linkMapa()));
 
-        return new VBox(10, lblMapa, webView, btnVerMapaCompleto);
+        VBox container = new VBox(10, lblMapa, lblInfo, webView, btnVerMapaCompleto);
+        container.setAlignment(Pos.CENTER);
+        return container;
     }
 
     private String generarHTMLMapaIframe(String linkMapa) {
@@ -173,7 +189,7 @@ public class UIComponents {
                     destino = parts[1];
                 }
             } catch (Exception e) {
-                // Ignorar errores de parsing
+                System.err.println("Error al parsear ruta: " + e.getMessage());
             }
         }
 
@@ -183,37 +199,76 @@ public class UIComponents {
                 String encodedOrigin = java.net.URLEncoder.encode(origen, java.nio.charset.StandardCharsets.UTF_8);
                 String encodedDestination = java.net.URLEncoder.encode(destino, java.nio.charset.StandardCharsets.UTF_8);
 
+                // Agregar idioma español y región Argentina
                 embedUrl = String.format(
-                        "https://www.google.com/maps/embed/v1/directions?key=%s&origin=%s&destination=%s",
+                        "https://www.google.com/maps/embed/v1/directions?key=%s&origin=%s&destination=%s&language=es&region=AR",
                         API_KEY, encodedOrigin, encodedDestination
                 );
             } catch (Exception e) {
-                embedUrl = linkMapa;
+                embedUrl = generarMapaCentradoArgentina();
             }
         } else {
-            embedUrl = String.format(
-                    "https://www.google.com/maps/embed/v1/view?key=%s&center=-32.94682,-60.63932&zoom=12",
-                    API_KEY
-            );
+            // Si no hay ruta, mostrar mapa centrado en Argentina completa
+            embedUrl = generarMapaCentradoArgentina();
         }
 
         return """
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <style>
-                    body { margin: 0; padding: 0; overflow: hidden; background-color: #f0f0f0; }
-                    iframe { width: 100%%; height: 100%%; border: none; border-radius: 8px; }
-                </style>
-            </head>
-            <body>
-                <iframe src="%s" allowfullscreen loading="lazy"></iframe>
-            </body>
-            </html>
-            """.formatted(embedUrl);
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+                body { 
+                    background: linear-gradient(135deg, #667eea 0%%, #764ba2 100%%);
+                    overflow: hidden;
+                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                }
+                .map-wrapper {
+                    width: 100%%;
+                    height: 100vh;
+                    padding: 10px;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                }
+                .map-container {
+                    width: 100%%;
+                    height: 100%%;
+                    border-radius: 12px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+                }
+                iframe { 
+                    width: 100%%; 
+                    height: 100%%; 
+                    border: none;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="map-wrapper">
+                <div class="map-container">
+                    <iframe src="%s" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+        </body>
+        </html>
+        """.formatted(embedUrl);
     }
 
+    // AGREGAR ESTE MÉTODO NUEVO
+    private String generarMapaCentradoArgentina() {
+        // Centro geográfico de Argentina con zoom para ver todo el país
+        return String.format(
+                "https://www.google.com/maps/embed/v1/view?key=%s&center=-38.4161,-63.6167&zoom=5&language=es",
+                API_KEY
+        );
+    }
     private void abrirEnNavegador(String url) {
         try {
             java.awt.Desktop.getDesktop().browse(new java.net.URI(url));
