@@ -1,13 +1,21 @@
 package Main;
 
-import java.io.Serializable;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.LocalDate;
 
-public sealed abstract class Usuario implements Serializable
-        permits Cliente, Conductor {
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.PROPERTY,
+        property = "tipoUsuario"
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = Cliente.class, name = "Cliente"),
+        @JsonSubTypes.Type(value = Conductor.class, name = "Conductor")
+})
 
-    //  AGREGAR serialVersionUID (OBLIGATORIO para serialización)
-    private static final long serialVersionUID = 1L;
+public sealed abstract class Usuario
+        permits Cliente, Conductor {
 
     protected String nombre;
     protected String apellido;
@@ -17,7 +25,7 @@ public sealed abstract class Usuario implements Serializable
     protected String gmail;
     protected LocalDate fechaRegistro;
 
-    // Constructor vacío
+    // Constructor vacío (requerido por Jackson)
     protected Usuario() {
         this.fechaRegistro = LocalDate.now();
     }

@@ -1,16 +1,15 @@
 [ {
   "ruta" : {
-    "distanciaMetros" : 1469,
-    "distanciaTexto" : "1.5 km",
-    "tiempoTexto" : "4 mins",
-    "linkMapa" : "https://www.google.com/maps/dir/La+Paz+4172%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe/Cafferata+1980%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe"
+    "distanciaMetros" : 4669,
+    "distanciaTexto" : "4.7 km",
+    "tiempoTexto" : "14 mins",
+    "linkMapa" : "https://www.google.com/maps/dir/UCA+Rosario%2C+Avenida+Pellegrini%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe/Facultad+de+Ciencias+Exactas%2C+Ingenier%C3%ADa+y+Agrimensura%2C+Avenida+Pellegrini%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe"
   },
   "cliente" : {
-    "tipoUsuario" : "Cliente",
-    "nombre" : "Juan",
-    "apellido" : "Perez",
-    "dni" : "12345678",
-    "edad" : 25,
-    "contrasena" : "holaaaaa",
-    "gmail" : "juan@gmail.com",
+    "nombre" : "Ailen",
+    "apellido" : "Juarez",
+    "dni" : "47778840",
+    "edad" : 18,
+    "contrasena" : "ailu123",
+    "gmail" : "ailu@gmail.com",
     "fechaRegistro"

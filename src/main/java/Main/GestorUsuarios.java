@@ -1,5 +1,10 @@
 package Main;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,22 +13,28 @@ import java.util.regex.Pattern;
 
 public class GestorUsuarios {
 
-    private static final String ARCHIVO_USUARIOS = "usuarios.dat";
+    // ✅ CAMBIO: Ahora usa JSON en lugar de binario
+    private static final String ARCHIVO_USUARIOS = "usuarios.json";
 
     private final List<Usuario> usuarios;
+    private final ObjectMapper objectMapper; // ✅ NUEVO
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9._%+-]+@gmail\\.com$");
 
     public GestorUsuarios() {
+        // ✅ Configurar ObjectMapper para JSON
+        this.objectMapper = new ObjectMapper()
+                .enable(SerializationFeature.INDENT_OUTPUT)
+                .registerModule(new JavaTimeModule());
+
         this.usuarios = cargarUsuarios();
         mostrarEstadisticas();
     }
 
     // ========================================
-    // PERSISTENCIA CON SERIALIZACIÓN BINARIA
+    // ✅ PERSISTENCIA CON JSON (en lugar de binario)
     // ========================================
 
-    //  CAMBIO 3: Guardar con ObjectOutputStream (SERIALIZACIÓN)
     public void guardarUsuarios() {
         try {
             File archivo = new File(ARCHIVO_USUARIOS);
@@ -31,15 +42,12 @@ public class GestorUsuarios {
             System.out.println("   📍 Ruta completa: " + archivo.getAbsolutePath());
             System.out.println("   📝 Usuarios a guardar: " + usuarios.size());
 
-            FileOutputStream fos = new FileOutputStream(archivo);
-            ObjectOutputStream oos = new ObjectOutputStream(fos);
-            oos.writeObject(usuarios);
-            oos.close();
-            fos.close();
+            // ✅ Guardar como JSON
+            objectMapper.writeValue(archivo, usuarios);
 
             // Verificar que se guardó
             if (archivo.exists()) {
-                System.out.println("\n✅ ✅ ✅ ARCHIVO GUARDADO EXITOSAMENTE ✅ ✅ ✅");
+                System.out.println("\n✅ ✅ ✅ ARCHIVO JSON GUARDADO EXITOSAMENTE ✅ ✅ ✅");
                 System.out.println("   📦 Tamaño: " + archivo.length() + " bytes");
                 System.out.println("   📍 Ubicación: " + archivo.getAbsolutePath());
             } else {
@@ -53,8 +61,6 @@ public class GestorUsuarios {
         }
     }
 
-    //  CAMBIO 4: Cargar con ObjectInputStream (DESERIALIZACIÓN)
-    @SuppressWarnings("unchecked")
     private List<Usuario> cargarUsuarios() {
         File file = new File(ARCHIVO_USUARIOS);
         System.out.println("\n📂 Intentando cargar usuarios...");
@@ -63,11 +69,11 @@ public class GestorUsuarios {
 
         if (file.exists() && file.length() > 0) {
             try {
-                FileInputStream fis = new FileInputStream(file);
-                ObjectInputStream ois = new ObjectInputStream(fis);
-                List<Usuario> cargados = (List<Usuario>) ois.readObject();
-                ois.close();
-                fis.close();
+                // ✅ Cargar desde JSON
+                List<Usuario> cargados = objectMapper.readValue(
+                        file,
+                        new TypeReference<List<Usuario>>() {}
+                );
 
                 System.out.println("   ✅ Cargados: " + cargados.size() + " usuarios");
 
@@ -77,11 +83,16 @@ public class GestorUsuarios {
                     cargados.forEach(u -> {
                         String tipo = u instanceof Cliente ? "Cliente" : "Conductor";
                         System.out.println("   - [" + tipo + "] " + u.nombreCompleto() + " (" + u.getGmail() + ")");
+
+                        // ✅ Mostrar ubicación si es conductor
+                        if (u instanceof Conductor c) {
+                            System.out.println("      📍 Ubicación: " + c.getUbicacion());
+                        }
                     });
                 }
                 return cargados;
 
-            } catch (IOException | ClassNotFoundException e) {
+            } catch (IOException e) {
                 System.err.println("❌ Error al cargar usuarios: " + e.getMessage());
                 e.printStackTrace();
                 return new ArrayList<>();
@@ -116,8 +127,35 @@ public class GestorUsuarios {
         System.out.println("╚════════════════════════════════════╝\n");
     }
 
+    // ✅ NUEVO: Mostrar ubicaciones de conductores
+    public void mostrarUbicacionesConductores() {
+        System.out.println("\n" + "═".repeat(60));
+        System.out.println("📍 UBICACIONES ACTUALES DE CONDUCTORES");
+        System.out.println("═".repeat(60));
+
+        List<Conductor> conductores = usuarios.stream()
+                .filter(u -> u instanceof Conductor)
+                .map(u -> (Conductor) u)
+                .toList();
+
+        if (conductores.isEmpty()) {
+            System.out.println("⚠️ No hay conductores registrados");
+            return;
+        }
+
+        for (Conductor c : conductores) {
+            System.out.printf("👤 %s (%s)%n", c.nombreCompleto(), c.getGmail());
+            System.out.printf("   📍 Ubicación: %s%n", c.getUbicacion());
+            System.out.printf("   🚗 Auto: %s%n", c.getModeloAuto());
+            System.out.printf("   ✅ Disponible: %s%n", c.isDisponible() ? "SÍ" : "NO");
+            System.out.println("   " + "─".repeat(55));
+        }
+
+        System.out.println("═".repeat(60) + "\n");
+    }
+
     // ========================================
-    // REGISTRO - CON TODOS LOS CAMPOS
+    // REGISTRO - SIN CAMBIOS
     // ========================================
 
     public boolean registrarCliente(String nombre, String apellido, String dni,
@@ -183,7 +221,7 @@ public class GestorUsuarios {
     }
 
     // ========================================
-    // INICIO DE SESIÓN Y BÚSQUEDA
+    // INICIO DE SESIÓN Y BÚSQUEDA - SIN CAMBIOS
     // ========================================
 
     public ResultadoLogin iniciarSesionConContrasena(String email, String contrasena) {
@@ -256,37 +294,5 @@ public class GestorUsuarios {
 
     public List<Usuario> getTodosLosUsuarios() {
         return new ArrayList<>(usuarios);
-    }
-
-    // ========================================
-    // DEBUG - ÚTIL PARA VERIFICAR
-    // ========================================
-
-    public void verificarArchivo() {
-        File archivo = new File(ARCHIVO_USUARIOS);
-        System.out.println("\n🔍 VERIFICACIÓN DEL ARCHIVO");
-        System.out.println("   📍 Ruta: " + archivo.getAbsolutePath());
-        System.out.println("   ❓ Existe: " + (archivo.exists() ? "✅ SÍ" : "❌ NO"));
-        if (archivo.exists()) {
-            System.out.println("   📦 Tamaño: " + archivo.length() + " bytes");
-            System.out.println("   📝 Usuarios en memoria: " + usuarios.size());
-        }
-    }
-
-    public void listarUsuarios() {
-        System.out.println("\n📋 LISTA DE USUARIOS (" + usuarios.size() + ")");
-        System.out.println("═".repeat(50));
-
-        if (usuarios.isEmpty()) {
-            System.out.println("   (No hay usuarios registrados)");
-        } else {
-            for (int i = 0; i < usuarios.size(); i++) {
-                Usuario u = usuarios.get(i);
-                String tipo = u instanceof Cliente ? "👤 Cliente" : "🚗 Conductor";
-                System.out.printf("%d. %s - %s (%s)%n",
-                        (i + 1), tipo, u.nombreCompleto(), u.getGmail());
-            }
-        }
-        System.out.println("═".repeat(50));
     }
 }

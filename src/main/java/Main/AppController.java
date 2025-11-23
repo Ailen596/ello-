@@ -15,7 +15,7 @@ public class AppController {
 
     // Estado de sesión
     private Usuario usuarioActual;
-    private TipoUsuario rolSeleccionado; // ⭐ NUEVO: Guardar qué rol eligió el usuario
+    private TipoUsuario rolSeleccionado;
     private String origenSeleccionado;
     private String destinoSeleccionado;
     private Ruta rutaActual;
@@ -140,9 +140,6 @@ public class AppController {
         }
     }
 
-    // ========================================
-    // ✅ MÉTODO CORREGIDO: Ahora usa el rol previamente seleccionado
-    // ========================================
     public ResultadoOperacion iniciarSesion(String email, String contrasena) {
         System.out.println("\n🔐 Iniciando sesión...");
         System.out.println("📧 Email: " + email);
@@ -162,27 +159,23 @@ public class AppController {
 
         switch (resultado) {
             case CLIENTE_LOGUEADO:
-                // ✅ Verificar que el rol seleccionado coincida
                 if (rolSeleccionado == TipoUsuario.CONDUCTOR) {
                     return new ResultadoOperacion(false,
                             "❌ Esta cuenta es de CLIENTE, no de CONDUCTOR.\n" +
                                     "Vuelve y selecciona 'Iniciar como Cliente'");
                 }
 
-                // Guardar usuario en sesión y navegar
                 usuarioActual = sistema.obtenerUsuario(email);
                 navegarA(Pantalla.BIENVENIDA_CLIENTE);
                 return new ResultadoOperacion(true, "✅ Bienvenido!");
 
             case CONDUCTOR_LOGUEADO:
-                // ✅ Verificar que el rol seleccionado coincida
                 if (rolSeleccionado == TipoUsuario.CLIENTE) {
                     return new ResultadoOperacion(false,
                             "❌ Esta cuenta es de CONDUCTOR, no de CLIENTE.\n" +
                                     "Vuelve y selecciona 'Iniciar como Conductor'");
                 }
 
-                // Guardar usuario en sesión y navegar
                 usuarioActual = sistema.obtenerUsuario(email);
                 navegarA(Pantalla.DASHBOARD_CONDUCTOR);
                 return new ResultadoOperacion(true, "✅ Bienvenido!");
@@ -198,13 +191,6 @@ public class AppController {
         }
     }
 
-    // ========================================
-    // ✅ MÉTODO MODIFICADO: Ahora solo guarda el rol, no navega
-    // ========================================
-    /**
-     * Guarda el rol que el usuario seleccionó ANTES de hacer login.
-     * El login real se hace en iniciarSesion() después de ingresar credenciales.
-     */
     public void seleccionarRol(TipoUsuario rol) {
         this.rolSeleccionado = rol;
         System.out.println("✅ Rol seleccionado: " + rol);
@@ -216,7 +202,7 @@ public class AppController {
         }
 
         usuarioActual = null;
-        rolSeleccionado = null; // ⭐ Limpiar también el rol
+        rolSeleccionado = null;
         origenSeleccionado = null;
         destinoSeleccionado = null;
         rutaActual = null;
@@ -272,6 +258,7 @@ public class AppController {
                 origenSeleccionado, destinoSeleccionado);
     }
 
+    // ✅ MÉTODO ACTUALIZADO: Ahora pasa el destino
     public ResultadoOperacion confirmarViaje(TipoViaje tipo) {
         if (!(usuarioActual instanceof Cliente cliente)) {
             return new ResultadoOperacion(false, "Error: No hay cliente en sesión");
@@ -281,7 +268,13 @@ public class AppController {
             return new ResultadoOperacion(false, "Error: No hay ruta calculada");
         }
 
-        SistemaFachada.ResultadoViaje resultado = sistema.crearViaje(rutaActual, cliente, tipo);
+        // ✅ CAMBIO: Pasar el destino para actualizar ubicación del conductor
+        SistemaFachada.ResultadoViaje resultado = sistema.crearViaje(
+                rutaActual,
+                cliente,
+                tipo,
+                destinoSeleccionado  // ✅ NUEVO parámetro
+        );
 
         if (resultado.exitoso()) {
             Viaje viaje = resultado.viaje();

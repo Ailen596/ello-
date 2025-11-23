@@ -8,14 +8,14 @@
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
   "premium" : false,
-  "modeloAuto" : "Toyota Corolla 2020",
-  "patenteAuto" : "ABC123",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4,
   "ubicacion" : {
     "latitud" : -32.9468,
     "longitud" : -60.6393
-  }
+  },
+  "modeloAuto" : "Toyota Corolla 2020",
+  "patenteAuto" : "ABC123",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 4
 }, {
   "nombre" : "María",
   "apellido" : "González",
@@ -26,14 +26,14 @@
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
   "premium" : false,
-  "modeloAuto" : "Honda Civic 2019",
-  "patenteAuto" : "DEF456",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4,
   "ubicacion" : {
     "latitud" : -32.95,
     "longitud" : -60.64
-  }
+  },
+  "modeloAuto" : "Honda Civic 2019",
+  "patenteAuto" : "DEF456",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 4
 }, {
   "nombre" : "Juan",
   "apellido" : "Rodríguez",
@@ -44,14 +44,14 @@
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
   "premium" : false,
-  "modeloAuto" : "Chevrolet Onix 2021",
-  "patenteAuto" : "GHI789",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4,
   "ubicacion" : {
     "latitud" : -32.955,
     "longitud" : -60.645
-  }
+  },
+  "modeloAuto" : "Toyota Hiace XL",
+  "patenteAuto" : "GHI789",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 7
 }, {
   "nombre" : "Ana",
   "apellido" : "Martínez",
@@ -61,15 +61,15 @@
   "gmail" : "ana@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
-  "premium" : false,
-  "modeloAuto" : "Ford Focus 2018",
-  "patenteAuto" : "JKL012",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4,
+  "premium" : true,
   "ubicacion" : {
     "latitud" : -32.94,
     "longitud" : -60.635
-  }
+  },
+  "modeloAuto" : "Mercedes-Benz Clase E",
+  "patenteAuto" : "JKL012",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 4
 }, {
   "nombre" : "Pedro",
   "apellido" : "López",
@@ -80,14 +80,14 @@
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
   "premium" : false,
-  "modeloAuto" : "Volkswagen Gol 2020",
-  "patenteAuto" : "MNO345",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4,
   "ubicacion" : {
     "latitud" : -32.952,
     "longitud" : -60.642
-  }
+  },
+  "modeloAuto" : "Volkswagen Gol 2020",
+  "patenteAuto" : "MNO345",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 4
 }, {
   "nombre" : "TestDiag",
   "apellido" : "Usuario",
@@ -98,4 +98,32 @@
   "fechaRegistro" : [ 2025, 11, 23 ],
   "viajesRealizados" : 0,
   "historialViajes" : [ ]
+}, {
+  "nombre" : "Guadalupe",
+  "apellido" : "Chavez",
+  "dni" : "47442486",
+  "edad" : 19,
+  "contrasena" : "guada123",
+  "gmail" : "guada123@gmail.com",
+  "fechaRegistro" : [ 2025, 11, 23 ],
+  "viajesRealizados" : 0,
+  "historialViajes" : [ ]
+}, {
+  "nombre" : "Juan Pablo",
+  "apellido" : "Volpin",
+  "dni" : "77777777",
+  "edad" : 30,
+  "contrasena" : "juancito",
+  "gmail" : "juanvolpin@gmail.com",
+  "fechaRegistro" : [ 2025, 11, 23 ],
+  "disponible" : true,
+  "premium" : false,
+  "ubicacion" : {
+    "latitud" : -32.9468,
+    "longitud" : -60.6393
+  },
+  "modeloAuto" : "Auto estándar",
+  "patenteAuto" : "TEMP-7777",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 4
 } ]
