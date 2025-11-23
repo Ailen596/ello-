@@ -1,11 +1,6 @@
 package Main;
 
-import java.io.Serializable;
-
 public final class Conductor extends Usuario {
-
-    //  AGREGAR serialVersionUID (OBLIGATORIO)
-    private static final long serialVersionUID = 2L;
 
     private boolean disponible;
     private boolean premium;
@@ -15,7 +10,7 @@ public final class Conductor extends Usuario {
     private boolean tieneAireAcondicionado;
     private int capacidadPasajeros;
 
-    // Constructor vacío
+    // Constructor vacío (necesario para Jackson)
     public Conductor() {
         super();
         this.disponible = true;
@@ -27,7 +22,7 @@ public final class Conductor extends Usuario {
         this.capacidadPasajeros = 4;
     }
 
-    //  Constructor simplificado para registro (ESTE ES EL QUE USAS)
+    // Constructor para registro
     public Conductor(String nombre, String apellido, String dni, int edad,
                      String contrasena, String gmail,
                      String modeloAuto, String patenteAuto,
@@ -75,14 +70,10 @@ public final class Conductor extends Usuario {
     }
 
     // ========================================
-    // RECORD COORDENADA (también debe ser Serializable)
+    // RECORD COORDENADA
     // ========================================
 
-    // AGREGAR implements Serializable al record
-    public record Coordenada(double latitud, double longitud) implements Serializable {
-
-        // Los records también necesitan serialVersionUID
-        private static final long serialVersionUID = 100L;
+    public record Coordenada(double latitud, double longitud) {
 
         public double distanciaA(Coordenada otra) {
             final int R = 6371;

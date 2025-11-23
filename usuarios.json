@@ -7,7 +7,7 @@
   "gmail" : "carlos@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
-  "premium" : false,
+  "premium" : true,
   "ubicacion" : {
     "latitud" : -32.9468,
     "longitud" : -60.6393
@@ -25,7 +25,7 @@
   "gmail" : "maria@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
-  "premium" : false,
+  "premium" : true,
   "ubicacion" : {
     "latitud" : -32.95,
     "longitud" : -60.64
@@ -43,15 +43,15 @@
   "gmail" : "juan.conductor@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
-  "premium" : false,
+  "premium" : true,
   "ubicacion" : {
     "latitud" : -32.955,
     "longitud" : -60.645
   },
-  "modeloAuto" : "Toyota Hiace XL",
+  "modeloAuto" : "Chevrolet Onix 2021",
   "patenteAuto" : "GHI789",
   "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 7
+  "capacidadPasajeros" : 4
 }, {
   "nombre" : "Ana",
   "apellido" : "Martínez",
@@ -66,7 +66,7 @@
     "latitud" : -32.94,
     "longitud" : -60.635
   },
-  "modeloAuto" : "Mercedes-Benz Clase E",
+  "modeloAuto" : "Ford Focus 2018",
   "patenteAuto" : "JKL012",
   "tieneAireAcondicionado" : true,
   "capacidadPasajeros" : 4
@@ -79,7 +79,7 @@
   "gmail" : "pedro@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "disponible" : true,
-  "premium" : false,
+  "premium" : true,
   "ubicacion" : {
     "latitud" : -32.952,
     "longitud" : -60.642
@@ -89,41 +89,13 @@
   "tieneAireAcondicionado" : true,
   "capacidadPasajeros" : 4
 }, {
-  "nombre" : "TestDiag",
-  "apellido" : "Usuario",
-  "dni" : "99999999",
-  "edad" : 25,
-  "contrasena" : "test123",
-  "gmail" : "testdiag@gmail.com",
+  "nombre" : "Julian",
+  "apellido" : "Fernandez",
+  "dni" : "44523212",
+  "edad" : 22,
+  "contrasena" : "julipro",
+  "gmail" : "julian@gmail.com",
   "fechaRegistro" : [ 2025, 11, 23 ],
   "viajesRealizados" : 0,
   "historialViajes" : [ ]
-}, {
-  "nombre" : "Guadalupe",
-  "apellido" : "Chavez",
-  "dni" : "47442486",
-  "edad" : 19,
-  "contrasena" : "guada123",
-  "gmail" : "guada123@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
-  "viajesRealizados" : 0,
-  "historialViajes" : [ ]
-}, {
-  "nombre" : "Juan Pablo",
-  "apellido" : "Volpin",
-  "dni" : "77777777",
-  "edad" : 30,
-  "contrasena" : "juancito",
-  "gmail" : "juanvolpin@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
-  "disponible" : true,
-  "premium" : false,
-  "ubicacion" : {
-    "latitud" : -32.9468,
-    "longitud" : -60.6393
-  },
-  "modeloAuto" : "Auto estándar",
-  "patenteAuto" : "TEMP-7777",
-  "tieneAireAcondicionado" : true,
-  "capacidadPasajeros" : 4
 } ]

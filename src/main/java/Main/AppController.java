@@ -22,51 +22,14 @@ public class AppController {
 
     public AppController(Stage stage) {
         this.stage = stage;
+        System.out.println("\n🚀 INICIANDO APLICACIÓN UBER\n");
+
         this.sistema = new SistemaFachada();
-
-        // ✅ DIAGNÓSTICO - ELIMINAR DESPUÉS DE PROBAR
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("🧪 TEST DE DIAGNÓSTICO DEL SISTEMA");
-        System.out.println("=".repeat(60));
-
-        // Test 1: Registrar usuario de prueba
-        System.out.println("\n📝 TEST 1: Registrando usuario de prueba...");
-        boolean registrado = sistema.registrarCliente(
-                "TestDiag",
-                "Usuario",
-                "99999999",
-                25,
-                "test123",
-                "testdiag@gmail.com"
-        );
-        System.out.println("Resultado: " + (registrado ? "✅ REGISTRADO" : "❌ FALLÓ"));
-
-        // Test 2: Verificar que se guardó
-        System.out.println("\n🔍 TEST 2: Verificando archivo...");
-        Usuario usuarioTest = sistema.obtenerUsuario("testdiag@gmail.com");
-        if (usuarioTest != null) {
-            System.out.println("✅ Usuario encontrado en memoria:");
-            System.out.println("   Nombre: " + usuarioTest.nombreCompleto());
-            System.out.println("   Email: " + usuarioTest.getGmail());
-            System.out.println("   Contraseña guardada: " + usuarioTest.getContrasena());
-        } else {
-            System.out.println("❌ Usuario NO encontrado en memoria");
-        }
-
-        // Test 3: Intentar login
-        System.out.println("\n🔐 TEST 3: Probando login con contraseña correcta...");
-        ResultadoLogin resultadoLogin = sistema.iniciarSesion("testdiag@gmail.com", "test123");
-        System.out.println("Resultado: " + resultadoLogin);
-
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("FIN DEL DIAGNÓSTICO - Revisa los mensajes arriba ⬆️");
-        System.out.println("=".repeat(60) + "\n");
-        // FIN DIAGNÓSTICO
-
         this.navegador = new NavegadorPantallas(stage);
         this.uiFactory = new UIFactory(this, stage);
-
         registrarPantallas();
+
+        System.out.println("✅ Aplicación lista\n");
     }
 
     // ========================================
@@ -117,20 +80,16 @@ public class AppController {
                                                  String modelo, String patente,
                                                  boolean tieneAireParam, int capacidadParam,
                                                  double latitudParam, double longitudParam) {
-        // Valores por defecto para el vehículo
-        String modeloAuto = "Auto estándar";
-        String patenteAuto = "TEMP-" + dni.substring(Math.max(0, dni.length() - 4));
-        boolean tieneAire = true;
-        int capacidad = 4;
 
-        // Ubicación por defecto: Centro de Rosario
-        double latitud = -32.9468;
-        double longitud = -60.6393;
-
+        // ✅ CAMBIO: Ahora usa los valores recibidos directamente
         boolean exitoso = sistema.registrarConductor(
                 nombre, apellido, dni, edad, contrasena, gmail,
-                modeloAuto, patenteAuto, tieneAire, capacidad,
-                latitud, longitud
+                modelo,           // ✅ Usa el modelo recibido
+                patente,          // ✅ Usa la patente recibida
+                tieneAireParam,   // ✅ Usa el valor de aire recibido
+                capacidadParam,   // ✅ Usa la capacidad recibida
+                latitudParam,     // ✅ Usa la latitud recibida
+                longitudParam     // ✅ Usa la longitud recibida
         );
 
         if (exitoso) {
@@ -139,6 +98,22 @@ public class AppController {
             return new ResultadoOperacion(false, "❌ Email inválido o ya registrado (debe ser @gmail.com)");
         }
     }
+
+// ========================================
+// NUEVO: MÉTODO PARA OBTENER COORDENADAS DE UNA DIRECCIÓN
+// ========================================
+
+    /**
+     * Obtiene las coordenadas (lat, lon) de una dirección usando Google Places API
+     */
+    public CompletableFuture<Coordenadas> obtenerCoordenadas(String direccion) {
+        return sistema.obtenerCoordenadasAsync(direccion);
+    }
+
+    /**
+     * Record para devolver coordenadas
+     */
+    public record Coordenadas(double latitud, double longitud) {}
 
     public ResultadoOperacion iniciarSesion(String email, String contrasena) {
         System.out.println("\n🔐 Iniciando sesión...");

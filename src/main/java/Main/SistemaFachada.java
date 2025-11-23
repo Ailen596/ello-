@@ -16,18 +16,18 @@ public class SistemaFachada {
     private final DistanceCalculator distanceCalculator;
     private final SistemaTarifas sistemaTarifas;
     private final SistemaDescuentos sistemaDescuentos;
-    private final ServicioConductorCercano servicioConductorCercano; // ✅ NUEVO
+
 
     public SistemaFachada() {
+        System.out.println("\n🔧 Inicializando Sistema Fachada...");
         this.gestorUsuarios = new GestorUsuarios();
         this.sistema = new Sistema(gestorUsuarios);
         this.placesService = new GooglePlacesService("AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0");
         this.distanceCalculator = new DistanceCalculator();
         this.sistemaTarifas = new SistemaTarifas();
         this.sistemaDescuentos = new SistemaDescuentos();
-        this.servicioConductorCercano = new ServicioConductorCercano(); // ✅ NUEVO
-
         inicializarConductoresPorDefecto();
+        System.out.println("✅ Sistema Fachada inicializado\n");
     }
 
     // ========================================
@@ -268,58 +268,57 @@ public class SistemaFachada {
     // ========================================
 
     private void inicializarConductoresPorDefecto() {
-        List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
+        // ✅ CAMBIO: Ahora busca usuarios.json
+        java.io.File archivoUsuarios = new java.io.File("usuarios.json");
+        boolean archivoExiste = archivoUsuarios.exists();
+        int totalUsuarios = gestorUsuarios.getTotalUsuarios();
 
-        if (conductores.isEmpty()) {
-            System.out.println("⚠️ No hay conductores. Creando conductores por defecto...");
+        System.out.println("\n🔍 VERIFICANDO INICIALIZACIÓN DE CONDUCTORES");
+        System.out.println("   📁 ¿Archivo usuarios.json existe? " + (archivoExiste ? "✅ SÍ" : "❌ NO"));
+        System.out.println("   👥 Total usuarios en memoria: " + totalUsuarios);
 
-            // ✅ Crear conductores variados (estándar, XL, premium)
-            String[][] datosConductores = {
-                    // nombre, apellido, dni, edad, pass, email, modelo, patente, lat, lon, capacidad, premium
-                    {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com",
-                            "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393", "4", "false"},
-
-                    {"María", "González", "31234567", "32", "maria123", "maria@gmail.com",
-                            "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400", "4", "false"},
-
-                    {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com",
-                            "Toyota Hiace XL", "GHI789", "-32.9550", "-60.6450", "7", "false"}, // XL
-
-                    {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com",
-                            "Mercedes-Benz Clase E", "JKL012", "-32.9400", "-60.6350", "4", "true"}, // Premium
-
-                    {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com",
-                            "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420", "4", "false"}
-            };
-
-            for (String[] datos : datosConductores) {
-                int capacidad = Integer.parseInt(datos[10]);
-                boolean esPremium = Boolean.parseBoolean(datos[11]);
-
-                boolean registrado = gestorUsuarios.registrarConductor(
-                        datos[0], datos[1], datos[2],
-                        Integer.parseInt(datos[3]),
-                        datos[4], datos[5],
-                        datos[6], datos[7],
-                        true, capacidad,
-                        Double.parseDouble(datos[8]),
-                        Double.parseDouble(datos[9])
-                );
-
-                if (registrado && esPremium) {
-                    // Marcar como premium manualmente
-                    Usuario usuario = gestorUsuarios.iniciarSesion(datos[5]).orElse(null);
-                    if (usuario instanceof Conductor c) {
-                        c.setPremium(true);
-                    }
-                }
-            }
-
-            gestorUsuarios.guardarUsuarios();
-            System.out.println("✅ 5 conductores creados (2 estándar, 1 XL, 1 Premium, 1 estándar)");
+        if (!archivoExiste || totalUsuarios == 0) {
+            System.out.println("   ⚠️  No hay datos previos. Creando conductores por defecto...");
+            crearConductoresPorDefecto();
         } else {
-            System.out.println("✅ Ya hay " + conductores.size() + " conductores disponibles");
+            System.out.println("   ✅ Ya hay usuarios cargados. NO se crearán conductores por defecto.");
+
+            List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
+            List<Cliente> clientes = gestorUsuarios.obtenerTodosLosClientes();
+
+            System.out.println("   📊 Usuarios cargados:");
+            System.out.println("      🚗 Conductores: " + conductores.size());
+            System.out.println("      👤 Clientes: " + clientes.size());
         }
+
+        System.out.println("════════════════════════════════════════\n");
+    }
+
+    private void crearConductoresPorDefecto() {
+        String[][] datosConductores = {
+                {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com",
+                        "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
+                {"María", "González", "31234567", "32", "maria123", "maria@gmail.com",
+                        "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
+                {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com",
+                        "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
+                {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com",
+                        "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
+                {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com",
+                        "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
+        };
+
+        int creados = 0;
+        for (String[] datos : datosConductores) {
+            boolean exito = gestorUsuarios.registrarConductor(
+                    datos[0], datos[1], datos[2], Integer.parseInt(datos[3]),
+                    datos[4], datos[5], datos[6], datos[7], true, 4,
+                    Double.parseDouble(datos[8]), Double.parseDouble(datos[9])
+            );
+            if (exito) creados++;
+        }
+
+        System.out.println("   ✅ " + creados + " conductores creados exitosamente");
     }
 
     // ========================================
@@ -344,4 +343,21 @@ public class SistemaFachada {
             String resumenDescuentos,
             String detalleCompleto
     ) {}
+
+    public CompletableFuture<AppController.Coordenadas> obtenerCoordenadasAsync(String direccion) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String placeId = placesService.obtenerPlaceId(direccion);
+                var detalles = placesService.obtenerDetalles(placeId);
+
+                double lat = detalles.geometry.location.lat;
+                double lon = detalles.geometry.location.lng;
+
+                return new AppController.Coordenadas(lat, lon);
+            } catch (Exception e) {
+                // Fallback: Centro de Rosario
+                return new AppController.Coordenadas(-32.9468, -60.6393);
+            }
+        });
+    }
 }

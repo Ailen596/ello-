@@ -2,8 +2,10 @@ package Main;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
 import java.time.LocalDate;
 
+// ✅ Anotaciones para que Jackson sepa cómo deserializar correctamente
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.PROPERTY,
@@ -13,7 +15,6 @@ import java.time.LocalDate;
         @JsonSubTypes.Type(value = Cliente.class, name = "Cliente"),
         @JsonSubTypes.Type(value = Conductor.class, name = "Conductor")
 })
-
 public sealed abstract class Usuario
         permits Cliente, Conductor {
 
@@ -25,7 +26,7 @@ public sealed abstract class Usuario
     protected String gmail;
     protected LocalDate fechaRegistro;
 
-    // Constructor vacío (requerido por Jackson)
+    // Constructor vacío (necesario para Jackson)
     protected Usuario() {
         this.fechaRegistro = LocalDate.now();
     }
@@ -60,7 +61,7 @@ public sealed abstract class Usuario
     public void setGmail(String gmail) { this.gmail = gmail; }
     public void setFechaRegistro(LocalDate fecha) { this.fechaRegistro = fecha; }
 
-    // Métodos de acceso estilo record
+    // Métodos de acceso
     public String nombreCompleto() {
         return nombre + " " + apellido;
     }
