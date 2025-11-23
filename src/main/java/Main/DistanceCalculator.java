@@ -9,7 +9,7 @@ import java.net.URLEncoder;
 
 public class DistanceCalculator {
 
-    private static final String API_KEY = "AIzaSyB6uynr_3ELge4l5JrkDNGh3JYs-zO53DI";
+    private static final String API_KEY = "AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0";
 
     private final GeoApiContext context;
 

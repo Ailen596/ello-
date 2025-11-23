@@ -31,24 +31,36 @@ public class Sistema {
     }
 
     // ========================================
-    // FACHADA DE LOGIN (CLAVE PARA EL DESACOPLAMIENTO)
+    // FACHADA DE LOGIN - ✅ CON VALIDACIÓN DE CONTRASEÑA
     // ========================================
     /**
-     * Intenta iniciar sesión y ejecuta la lógica de negocio (como activar
-     * al conductor).
-     * @param email Email del usuario a loguear.
-     * @return Instrucción de navegación limpia para el Frontend.
+     * Intenta iniciar sesión validando email Y contraseña.
+     * Ejecuta la lógica de negocio (como activar al conductor).
+     *
+     * @param email      Email del usuario a loguear.
+     * @param contrasena Contraseña del usuario.
+     * @return Resultado del login.
      */
-    public ResultadoLogin iniciarSesionYActivar(String email) {
+    public ResultadoLogin iniciarSesionYActivar(String email, String contrasena) {
         var resultadoBusqueda = gestorUsuarios.iniciarSesion(email);
 
+        // Usuario no encontrado
         if (resultadoBusqueda.isEmpty()) {
+            System.out.println("❌ Usuario no encontrado: " + email);
             return ResultadoLogin.USUARIO_NO_ENCONTRADO;
         }
 
         Usuario usuario = resultadoBusqueda.get();
 
-        // 🔑 Lógica de negocio encapsulada
+        // ✅ VALIDAR CONTRASEÑA
+        if (!usuario.getContrasena().equals(contrasena)) {
+            System.out.println("❌ Contraseña incorrecta para: " + email);
+            return ResultadoLogin.CONTRASENA_INCORRECTA;
+        }
+
+        // ✅ Login exitoso - Aplicar lógica de negocio
+        System.out.println("✅ Login exitoso: " + email);
+
         if (usuario instanceof Conductor conductor) {
             activarConductor(conductor); // Activa y persiste
             return ResultadoLogin.CONDUCTOR_LOGUEADO;
@@ -70,6 +82,7 @@ public class Sistema {
         if (conductor != null) {
             conductor.setDisponible(true);
             gestorUsuarios.guardarUsuarios(); // Persistencia
+            System.out.println("✅ Conductor activado: " + conductor.nombreCompleto());
         }
     }
 
@@ -78,6 +91,7 @@ public class Sistema {
         if (conductor != null) {
             conductor.setDisponible(false);
             gestorUsuarios.guardarUsuarios(); // Persistencia
+            System.out.println("⚠️ Conductor desactivado: " + conductor.nombreCompleto());
         }
     }
 
@@ -88,12 +102,15 @@ public class Sistema {
         List<Conductor> disponibles = gestorUsuarios.obtenerConductoresDisponibles();
 
         if (disponibles.isEmpty()) {
+            System.out.println("❌ No hay conductores disponibles");
             return null;
         }
 
         // Simular la selección de un conductor al azar
         Random random = new Random();
-        return disponibles.get(random.nextInt(disponibles.size()));
+        Conductor seleccionado = disponibles.get(random.nextInt(disponibles.size()));
+        System.out.println("✅ Conductor asignado: " + seleccionado.nombreCompleto());
+        return seleccionado;
     }
 
     // ========================================
@@ -102,6 +119,11 @@ public class Sistema {
     public void agregarViaje(Viaje viaje) {
         viajes.add(viaje);
         guardarViajes();
+        System.out.println("✅ Viaje agregado al sistema");
+    }
+
+    public List<Viaje> obtenerViajes() {
+        return new ArrayList<>(viajes);
     }
 
     private void guardarViajes() {
