@@ -247,7 +247,9 @@ public class UIFactory {
         Label lblTitulo = new Label("🚗 Registro de Conductor");
         lblTitulo.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;");
 
+        // ========================================
         // DATOS PERSONALES
+        // ========================================
         Label lblSeccionPersonal = new Label("📋 Datos Personales");
         lblSeccionPersonal.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495E; -fx-padding: 10 0 5 0;");
 
@@ -263,15 +265,17 @@ public class UIFactory {
 
         TextField txtEmail = crearCampoConLabel("Email:", "ejemplo@gmail.com");
 
+        // ========================================
         // DATOS DEL VEHÍCULO
+        // ========================================
         Label lblSeccionVehiculo = new Label("🚙 Datos del Vehículo");
         lblSeccionVehiculo.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495E; -fx-padding: 15 0 5 0;");
 
         TextField txtModelo = crearCampoConLabel("Modelo del auto:", "Ej: Toyota Corolla 2020");
         TextField txtPatente = crearCampoConLabel("Patente:", "Ej: ABC123");
 
-        CheckBox chkAire = new CheckBox("¿Tiene aire acondicionado?");
-        chkAire.setStyle("-fx-font-size: 14px;");
+        CheckBox chkAire = new CheckBox("✅ ¿Tiene aire acondicionado? (Serás conductor PREMIUM)");
+        chkAire.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
 
         Label lblCapacidad = new Label("Capacidad de pasajeros:");
         lblCapacidad.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
@@ -280,22 +284,71 @@ public class UIFactory {
         cmbCapacidad.setValue(4);
         cmbCapacidad.setMaxWidth(300);
 
-        // UBICACIÓN INICIAL
-        Label lblSeccionUbicacion = new Label("📍 Ubicación Inicial");
+        // ========================================
+        // ✅ NUEVA: UBICACIÓN CON AUTOCOMPLETADO
+        // ========================================
+        Label lblSeccionUbicacion = new Label("📍 Ubicación Inicial del Conductor");
         lblSeccionUbicacion.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495E; -fx-padding: 15 0 5 0;");
 
-        TextField txtLatitud = crearCampoConLabel("Latitud:", "-32.9468 (Rosario)");
-        TextField txtLongitud = crearCampoConLabel("Longitud:", "-60.6393 (Rosario)");
+        Label lblUbicacion = new Label("Dirección actual:");
+        lblUbicacion.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
+
+        TextField txtUbicacion = new TextField();
+        txtUbicacion.setPromptText("Ej: Pellegrini 1000, Rosario");
+        txtUbicacion.setMaxWidth(300);
+        txtUbicacion.setPrefHeight(35);
+        txtUbicacion.setStyle("-fx-font-size: 13px;");
+
+        // ✅ Lista de sugerencias para autocompletado
+        ListView<String> listSugerencias = new ListView<>();
+        listSugerencias.setPrefHeight(0);
+        listSugerencias.setVisible(false);
+        listSugerencias.setMaxWidth(300);
+
+        // ✅ Variable para guardar la dirección seleccionada
+        final String[] direccionSeleccionada = {""};
+
+        // ✅ Autocompletado de ubicación
+        txtUbicacion.textProperty().addListener((obs, old, nuevo) -> {
+            if (nuevo.length() >= 3) {
+                controller.autocompletarLugar(nuevo).thenAccept(sugerencias -> {
+                    Platform.runLater(() -> {
+                        listSugerencias.getItems().setAll(sugerencias);
+                        listSugerencias.setPrefHeight(Math.min(sugerencias.size() * 30, 150));
+                        listSugerencias.setVisible(!sugerencias.isEmpty());
+                    });
+                });
+            } else {
+                listSugerencias.setVisible(false);
+            }
+        });
+
+        // ✅ Selección de sugerencia
+        listSugerencias.setOnMouseClicked(event -> {
+            String seleccion = listSugerencias.getSelectionModel().getSelectedItem();
+            if (seleccion != null) {
+                txtUbicacion.setText(seleccion);
+                direccionSeleccionada[0] = seleccion;
+                listSugerencias.setVisible(false);
+            }
+        });
 
         Label lblMensaje = components.crearLabelMensaje();
 
+        // ========================================
+        // BOTÓN REGISTRAR
+        // ========================================
         Button btnRegistrar = new Button("✅ Registrarse como Conductor");
         btnRegistrar.setStyle(
                 "-fx-font-size: 16px; -fx-padding: 12 40; -fx-background-color: #3498DB; " +
                         "-fx-text-fill: white; -fx-background-radius: 8; -fx-font-weight: bold;"
         );
+
         btnRegistrar.setOnAction(e -> {
             try {
+                // ========================================
+                // VALIDACIONES
+                // ========================================
                 String nombre = txtNombre.getText().trim();
                 String apellido = txtApellido.getText().trim();
                 String dni = txtDni.getText().trim();
@@ -306,13 +359,11 @@ public class UIFactory {
                 String patente = txtPatente.getText().trim();
                 boolean tieneAire = chkAire.isSelected();
                 int capacidad = cmbCapacidad.getValue();
-                String latStr = txtLatitud.getText().trim();
-                String lonStr = txtLongitud.getText().trim();
+                String ubicacion = txtUbicacion.getText().trim();
 
-                // VALIDACIONES
                 if (nombre.isEmpty() || apellido.isEmpty() || dni.isEmpty() ||
                         edadStr.isEmpty() || contrasena.isEmpty() || email.isEmpty() ||
-                        modelo.isEmpty() || patente.isEmpty() || latStr.isEmpty() || lonStr.isEmpty()) {
+                        modelo.isEmpty() || patente.isEmpty() || ubicacion.isEmpty()) {
                     components.mostrarMensajeError(lblMensaje, "⚠️ Todos los campos son obligatorios");
                     return;
                 }
@@ -328,42 +379,66 @@ public class UIFactory {
                     return;
                 }
 
-                double latitud = Double.parseDouble(latStr);
-                double longitud = Double.parseDouble(lonStr);
+                // ========================================
+                // ✅ OBTENER COORDENADAS DE LA DIRECCIÓN
+                // ========================================
+                components.mostrarMensajeCarga(lblMensaje, "⏳ Obteniendo ubicación...");
+                btnRegistrar.setDisable(true);
 
-                // REGISTRAR
-                AppController.ResultadoOperacion resultado = controller.registrarConductor(
-                        nombre, apellido, dni, edad, contrasena, email,
-                        modelo, patente, tieneAire, capacidad,
-                        latitud, longitud
-                );
+                controller.obtenerCoordenadas(ubicacion).thenAccept(coords -> {
+                    Platform.runLater(() -> {
+                        // ✅ REGISTRAR CON COORDENADAS REALES
+                        AppController.ResultadoOperacion resultado = controller.registrarConductor(
+                                nombre, apellido, dni, edad, contrasena, email,
+                                modelo,           // ✅ Modelo correcto
+                                patente,          // ✅ Patente correcta
+                                tieneAire,        // ✅ Aire correcto
+                                capacidad,        // ✅ Capacidad correcta
+                                coords.latitud(), // ✅ Latitud real
+                                coords.longitud() // ✅ Longitud real
+                        );
 
-                if (resultado.exitoso()) {
-                    components.mostrarMensajeExito(lblMensaje, resultado.mensaje());
-                    // Limpiar campos
-                    txtNombre.clear();
-                    txtApellido.clear();
-                    txtDni.clear();
-                    txtEdad.clear();
-                    txtContrasena.clear();
-                    txtEmail.clear();
-                    txtModelo.clear();
-                    txtPatente.clear();
-                    chkAire.setSelected(false);
-                    txtLatitud.clear();
-                    txtLongitud.clear();
-                } else {
-                    components.mostrarMensajeError(lblMensaje, resultado.mensaje());
-                }
+                        btnRegistrar.setDisable(false);
+
+                        if (resultado.exitoso()) {
+                            components.mostrarMensajeExito(lblMensaje, resultado.mensaje());
+
+                            // Limpiar formulario
+                            txtNombre.clear();
+                            txtApellido.clear();
+                            txtDni.clear();
+                            txtEdad.clear();
+                            txtContrasena.clear();
+                            txtEmail.clear();
+                            txtModelo.clear();
+                            txtPatente.clear();
+                            txtUbicacion.clear();
+                            chkAire.setSelected(false);
+                            cmbCapacidad.setValue(4);
+                        } else {
+                            components.mostrarMensajeError(lblMensaje, resultado.mensaje());
+                        }
+                    });
+                }).exceptionally(ex -> {
+                    Platform.runLater(() -> {
+                        btnRegistrar.setDisable(false);
+                        components.mostrarMensajeError(lblMensaje, "❌ Error al obtener coordenadas: " + ex.getMessage());
+                    });
+                    return null;
+                });
 
             } catch (NumberFormatException ex) {
-                components.mostrarMensajeError(lblMensaje, "⚠️ Verifica que edad, latitud y longitud sean números válidos");
+                components.mostrarMensajeError(lblMensaje, "⚠️ Verifica que la edad sea un número válido");
+                btnRegistrar.setDisable(false);
             }
         });
 
         Button btnVolver = components.crearBotonVolver();
         btnVolver.setOnAction(e -> controller.navegarA(Pantalla.SELECCION_TIPO_REGISTRO));
 
+        // ========================================
+        // AGREGAR TODOS LOS COMPONENTES
+        // ========================================
         root.getChildren().addAll(
                 lblTitulo,
                 lblSeccionPersonal,
@@ -379,8 +454,7 @@ public class UIFactory {
                 chkAire,
                 lblCapacidad, cmbCapacidad,
                 lblSeccionUbicacion,
-                crearLabelCampo("Latitud:"), txtLatitud,
-                crearLabelCampo("Longitud:"), txtLongitud,
+                lblUbicacion, txtUbicacion, listSugerencias,
                 btnRegistrar,
                 lblMensaje,
                 btnVolver
@@ -802,7 +876,7 @@ public class UIFactory {
 
         new Thread(() -> {
             try {
-                Thread.sleep(3000);
+                Thread.sleep(20000);
                 Platform.runLater(() -> controller.navegarA(Pantalla.BIENVENIDA_CLIENTE));
             } catch (InterruptedException ex) {
                 ex.printStackTrace();

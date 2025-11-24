@@ -1,5 +1,10 @@
 package Main;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,22 +13,37 @@ import java.util.regex.Pattern;
 
 public class GestorUsuarios {
 
-    private static final String ARCHIVO_USUARIOS = "usuarios.dat";
+    private static final String ARCHIVO_USUARIOS = "usuarios.json";
 
     private final List<Usuario> usuarios;
+    private final ObjectMapper objectMapper;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9._%+-]+@gmail\\.com$");
 
     public GestorUsuarios() {
+        this.objectMapper = new ObjectMapper();
+        this.objectMapper.registerModule(new JavaTimeModule());
+        this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+        this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        // ✅ NUEVO: Configurar para que escriba el type id
+        this.objectMapper.configure(
+                com.fasterxml.jackson.databind.MapperFeature.SORT_PROPERTIES_ALPHABETICALLY,
+                false
+        );
+        this.objectMapper.setVisibility(
+                com.fasterxml.jackson.annotation.PropertyAccessor.FIELD,
+                com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.ANY
+        );
+
         this.usuarios = cargarUsuarios();
         mostrarEstadisticas();
     }
 
     // ========================================
-    // PERSISTENCIA CON SERIALIZACIÓN BINARIA
+    // PERSISTENCIA CON JSON
     // ========================================
 
-    //  CAMBIO 3: Guardar con ObjectOutputStream (SERIALIZACIÓN)
     public void guardarUsuarios() {
         try {
             File archivo = new File(ARCHIVO_USUARIOS);
@@ -31,17 +51,27 @@ public class GestorUsuarios {
             System.out.println("   📍 Ruta completa: " + archivo.getAbsolutePath());
             System.out.println("   📝 Usuarios a guardar: " + usuarios.size());
 
-            FileOutputStream fos = new FileOutputStream(archivo);
-            ObjectOutputStream oos = new ObjectOutputStream(fos);
-            oos.writeObject(usuarios);
-            oos.close();
-            fos.close();
+            // ✅ DEBUG: Mostrar qué usuarios se van a guardar
+            System.out.println("\n   👥 Lista de usuarios a guardar:");
+            for (Usuario u : usuarios) {
+                String tipo = u instanceof Cliente ? "Cliente" : "Conductor";
+                System.out.println("      - [" + tipo + "] " + u.nombreCompleto() + " (" + u.getGmail() + ")");
+            }
+
+            objectMapper.writeValue(archivo, usuarios);
 
             // Verificar que se guardó
             if (archivo.exists()) {
                 System.out.println("\n✅ ✅ ✅ ARCHIVO GUARDADO EXITOSAMENTE ✅ ✅ ✅");
                 System.out.println("   📦 Tamaño: " + archivo.length() + " bytes");
                 System.out.println("   📍 Ubicación: " + archivo.getAbsolutePath());
+
+                // ✅ NUEVO: Leer y mostrar el contenido guardado
+                String contenido = new String(java.nio.file.Files.readAllBytes(archivo.toPath()));
+                System.out.println("\n   📄 Contenido guardado (primeros 500 caracteres):");
+                System.out.println("   " + "─".repeat(50));
+                System.out.println(contenido.substring(0, Math.min(500, contenido.length())) + "...");
+                System.out.println("   " + "─".repeat(50));
             } else {
                 System.err.println("\n❌ ❌ ❌ EL ARCHIVO NO SE CREÓ ❌ ❌ ❌");
             }
@@ -53,35 +83,96 @@ public class GestorUsuarios {
         }
     }
 
-    //  CAMBIO 4: Cargar con ObjectInputStream (DESERIALIZACIÓN)
-    @SuppressWarnings("unchecked")
     private List<Usuario> cargarUsuarios() {
         File file = new File(ARCHIVO_USUARIOS);
         System.out.println("\n📂 Intentando cargar usuarios...");
-        System.out.println("   📍 Ruta: " + file.getAbsolutePath());
+        System.out.println("   📍 Ruta completa: " + file.getAbsolutePath());
         System.out.println("   ❓ Existe: " + (file.exists() ? "✅ SÍ" : "❌ NO"));
+
+        if (file.exists()) {
+            System.out.println("   📦 Tamaño del archivo: " + file.length() + " bytes");
+        }
 
         if (file.exists() && file.length() > 0) {
             try {
-                FileInputStream fis = new FileInputStream(file);
-                ObjectInputStream ois = new ObjectInputStream(fis);
-                List<Usuario> cargados = (List<Usuario>) ois.readObject();
-                ois.close();
-                fis.close();
+                // Leer el contenido raw del archivo para debug
+                String contenidoJSON = new String(java.nio.file.Files.readAllBytes(file.toPath()));
+                System.out.println("\n   📄 Contenido del archivo JSON:");
+                System.out.println("   " + "─".repeat(50));
+                System.out.println(contenidoJSON);
+                System.out.println("   " + "─".repeat(50));
 
-                System.out.println("   ✅ Cargados: " + cargados.size() + " usuarios");
+                // ✅ NUEVO: Configurar ObjectMapper para ser más permisivo
+                ObjectMapper readerMapper = new ObjectMapper();
+                readerMapper.registerModule(new JavaTimeModule());
+                readerMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+                // ✅ Hacer que ignore propiedades desconocidas y sea más flexible
+                readerMapper.configure(
+                        com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                        false
+                );
+                readerMapper.configure(
+                        com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
+                        false
+                );
+
+                // ✅ SOLUCIÓN: Leer como JsonNode primero y agregar tipoUsuario manualmente
+                com.fasterxml.jackson.databind.JsonNode rootNode = readerMapper.readTree(file);
+
+                List<Usuario> cargados = new ArrayList<>();
+
+                if (rootNode.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode node : rootNode) {
+                        // ✅ Detectar tipo de usuario por sus campos
+                        boolean esConductor = node.has("modeloAuto") || node.has("disponible");
+                        boolean esCliente = node.has("viajesRealizados") || node.has("historialViajes");
+
+                        // Si no tiene tipoUsuario, agregarlo
+                        if (!node.has("tipoUsuario")) {
+                            System.out.println("   ⚠️  Usuario sin tipoUsuario detectado: " + node.get("gmail").asText());
+
+                            com.fasterxml.jackson.databind.node.ObjectNode objectNode =
+                                    (com.fasterxml.jackson.databind.node.ObjectNode) node;
+
+                            if (esConductor) {
+                                objectNode.put("tipoUsuario", "Conductor");
+                                System.out.println("      ✅ Agregado como Conductor");
+                            } else if (esCliente) {
+                                objectNode.put("tipoUsuario", "Cliente");
+                                System.out.println("      ✅ Agregado como Cliente");
+                            } else {
+                                // Por defecto, si no se puede determinar, asumir Cliente
+                                objectNode.put("tipoUsuario", "Cliente");
+                                System.out.println("      ⚠️  Tipo no determinado, asumido como Cliente");
+                            }
+                        }
+
+                        // Deserializar el nodo corregido
+                        Usuario usuario = readerMapper.treeToValue(node, Usuario.class);
+                        cargados.add(usuario);
+                    }
+                }
+
+                System.out.println("\n   ✅ Cargados: " + cargados.size() + " usuarios");
 
                 // Mostrar usuarios cargados
                 if (!cargados.isEmpty()) {
                     System.out.println("\n👥 Usuarios recuperados:");
                     cargados.forEach(u -> {
                         String tipo = u instanceof Cliente ? "Cliente" : "Conductor";
-                        System.out.println("   - [" + tipo + "] " + u.nombreCompleto() + " (" + u.getGmail() + ")");
+                        System.out.println("   - [" + tipo + "] " + u.nombreCompleto() + " (" + u.getGmail() + ") - Contraseña: " + u.getContrasena());
                     });
+
+                    // ✅ IMPORTANTE: Guardar inmediatamente con tipoUsuario corregido
+                    System.out.println("\n💾 Guardando archivo corregido con tipoUsuario...");
+                    objectMapper.writeValue(file, cargados);
+                    System.out.println("   ✅ Archivo actualizado con tipos de usuario");
                 }
+
                 return cargados;
 
-            } catch (IOException | ClassNotFoundException e) {
+            } catch (IOException e) {
                 System.err.println("❌ Error al cargar usuarios: " + e.getMessage());
                 e.printStackTrace();
                 return new ArrayList<>();
@@ -117,7 +208,7 @@ public class GestorUsuarios {
     }
 
     // ========================================
-    // REGISTRO - CON TODOS LOS CAMPOS
+    // REGISTRO
     // ========================================
 
     public boolean registrarCliente(String nombre, String apellido, String dni,
@@ -188,19 +279,34 @@ public class GestorUsuarios {
 
     public ResultadoLogin iniciarSesionConContrasena(String email, String contrasena) {
         System.out.println("\n🔐 Intentando iniciar sesión...");
-        System.out.println("   📧 Email: " + email);
+        System.out.println("   📧 Email buscado: " + email);
+        System.out.println("   🔑 Contraseña ingresada: " + contrasena);
+        System.out.println("   📊 Usuarios en memoria: " + usuarios.size());
+
+        // DEBUG: Listar todos los emails cargados
+        System.out.println("\n   📋 Usuarios disponibles:");
+        for (Usuario u : usuarios) {
+            String tipo = u instanceof Cliente ? "Cliente" : "Conductor";
+            System.out.println("      - [" + tipo + "] " + u.getGmail() + " (Contraseña: " + u.getContrasena() + ")");
+        }
+        System.out.println();
 
         Optional<Usuario> usuarioOpt = buscarUsuarioPorEmail(email);
 
         if (usuarioOpt.isEmpty()) {
-            System.out.println("   ❌ Usuario no encontrado");
+            System.out.println("   ❌ Usuario no encontrado con email: " + email);
+            System.out.println("   💡 Verifica que el email sea exactamente igual (mayúsculas/minúsculas)");
             return ResultadoLogin.USUARIO_NO_ENCONTRADO;
         }
 
         Usuario usuario = usuarioOpt.get();
+        System.out.println("   ✅ Usuario encontrado: " + usuario.nombreCompleto());
+        System.out.println("   🔑 Contraseña guardada: " + usuario.getContrasena());
+        System.out.println("   🔑 Contraseña ingresada: " + contrasena);
 
         if (!usuario.getContrasena().equals(contrasena)) {
             System.out.println("   ❌ Contraseña incorrecta");
+            System.out.println("   💡 La contraseña guardada y la ingresada no coinciden");
             return ResultadoLogin.CONTRASENA_INCORRECTA;
         }
 
@@ -259,7 +365,7 @@ public class GestorUsuarios {
     }
 
     // ========================================
-    // DEBUG - ÚTIL PARA VERIFICAR
+    // DEBUG
     // ========================================
 
     public void verificarArchivo() {

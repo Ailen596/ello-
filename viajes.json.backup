@@ -1,16 +1,17 @@
 [ {
   "ruta" : {
-    "distanciaMetros" : 1469,
-    "distanciaTexto" : "1.5 km",
-    "tiempoTexto" : "4 mins",
-    "linkMapa" : "https://www.google.com/maps/dir/La+Paz+4172%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe/Cafferata+1980%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe"
+    "distanciaMetros" : 6643,
+    "distanciaTexto" : "6.6 km",
+    "tiempoTexto" : "18 mins",
+    "linkMapa" : "https://www.google.com/maps/dir/Urquiza+7250%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe/Santiago+1070%2C+Rosario%2C+Santa+Fe%2C+Argentina%2C+Rosario%2C+Santa+Fe"
   },
   "cliente" : {
     "tipoUsuario" : "Cliente",
-    "nombre" : "Juan",
-    "apellido" : "Perez",
-    "dni" : "12345678",
-    "edad" : 25,
-    "contrasena" : "holaaaaa",
-    "gmail" : "juan@gmail.com",
+    "tipoUsuario" : "Cliente",
+    "nombre" : "Julian",
+    "apellido" : "Fernandez",
+    "dni" : "44523212",
+    "edad" : 22,
+    "contrasena" : "123456",
+    "gmail" : "julian@gmail.com",
     "fechaRegistro"

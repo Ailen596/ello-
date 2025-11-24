@@ -11,7 +11,7 @@ public class DistanceCalculator {
 
     private static final String API_KEY = "AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0";
 
-    private final GeoApiContext context;
+    public final GeoApiContext context;
 
     public DistanceCalculator() {
         this.context = new GeoApiContext.Builder()

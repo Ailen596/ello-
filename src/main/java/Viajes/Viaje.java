@@ -7,8 +7,6 @@ import Main.Ruta;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
-import java.io.Serializable;
-
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.PROPERTY,
@@ -19,7 +17,7 @@ import java.io.Serializable;
         @JsonSubTypes.Type(value = ViajeXL.class, name = "XL"),
         @JsonSubTypes.Type(value = ViajeLujo.class, name = "Lujo")
 })
-public sealed abstract class Viaje implements Serializable
+public sealed abstract class Viaje
         permits ViajeEstandar, ViajeXL, ViajeLujo {
 
     protected Ruta ruta;

@@ -21,23 +21,12 @@ public class SistemaFachada {
         this.sistemaTarifas = new SistemaTarifas();
         this.sistemaDescuentos = new SistemaDescuentos();
 
-        // Inicializar conductores por defecto
+        // Inicializar conductores por defecto SOLO si no existen
         inicializarConductoresPorDefecto();
-
-        // DEBUG: Verificar guardado
-        System.out.println("\n🔍 VERIFICANDO GUARDADO:");
-        java.io.File archivo = new java.io.File("usuarios.json");
-        System.out.println("¿Existe usuarios.json? " + archivo.exists());
-        System.out.println("Ruta completa: " + archivo.getAbsolutePath());
-        System.out.println("¿Se puede escribir? " + archivo.canWrite());
-        if (archivo.exists()) {
-            System.out.println("Tamaño del archivo: " + archivo.length() + " bytes");
-        }
-        System.out.println("════════════════════════════════════════\n");
     }
 
     // ========================================
-    // GESTIÓN DE USUARIOS - MÉTODOS ACTUALIZADOS
+    // GESTIÓN DE USUARIOS
     // ========================================
 
     public boolean registrarCliente(String nombre, String apellido, String dni,
@@ -57,7 +46,6 @@ public class SistemaFachada {
         );
     }
 
-    // ✅ CAMBIADO: Ahora pide email Y contraseña
     public ResultadoLogin iniciarSesion(String email, String contrasena) {
         return sistema.iniciarSesionYActivar(email, contrasena);
     }
@@ -93,6 +81,31 @@ public class SistemaFachada {
             } catch (Exception e) {
                 e.printStackTrace();
                 return List.of();
+            }
+        });
+    }
+
+    /**
+     * Obtiene las coordenadas de una dirección usando Google Places API
+     */
+    public CompletableFuture<AppController.Coordenadas> obtenerCoordenadasAsync(String direccion) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                // Obtener el placeId de la dirección
+                String placeId = placesService.obtenerPlaceId(direccion);
+
+                // Obtener los detalles del lugar (incluye coordenadas)
+                var detalles = placesService.obtenerDetalles(placeId);
+
+                double lat = detalles.geometry.location.lat;
+                double lng = detalles.geometry.location.lng;
+
+                return new AppController.Coordenadas(lat, lng);
+
+            } catch (Exception e) {
+                System.err.println("❌ Error al obtener coordenadas: " + e.getMessage());
+                // Retornar coordenadas por defecto (Centro de Rosario)
+                return new AppController.Coordenadas(-32.9468, -60.6393);
             }
         });
     }
@@ -152,7 +165,7 @@ public class SistemaFachada {
     // GESTIÓN DE VIAJES
     // ========================================
 
-    public ResultadoViaje crearViaje(Ruta ruta, Cliente cliente, TipoViaje tipo) {
+    public ResultadoViaje crearViaje(Ruta ruta, Cliente cliente, TipoViaje tipo, String destino) {
         if (cliente == null) {
             return new ResultadoViaje(false, "No hay cliente en sesión", null);
         }
@@ -182,40 +195,44 @@ public class SistemaFachada {
     // ========================================
 
     private void inicializarConductoresPorDefecto() {
+        // ✅ CAMBIO: Solo verificar si hay conductores EN MEMORIA
+        // No verificar el archivo, porque GestorUsuarios ya lo cargó
         List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
 
-        if (conductores.isEmpty()) {
-            System.out.println("⚠️ No hay conductores. Creando conductores por defecto...");
-
-            String[][] datosConductores = {
-                    {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com", "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
-                    {"María", "González", "31234567", "32", "maria123", "maria@gmail.com", "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
-                    {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com", "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
-                    {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com", "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
-                    {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com", "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
-            };
-
-            for (String[] datos : datosConductores) {
-                gestorUsuarios.registrarConductor(
-                        datos[0],  // nombre
-                        datos[1],  // apellido
-                        datos[2],  // dni
-                        Integer.parseInt(datos[3]),  // edad
-                        datos[4],  // contraseña
-                        datos[5],  // gmail
-                        datos[6],  // modeloAuto
-                        datos[7],  // patenteAuto
-                        true,      // tieneAire
-                        4,         // capacidad
-                        Double.parseDouble(datos[8]),  // latitud
-                        Double.parseDouble(datos[9])   // longitud
-                );
-            }
-
-            System.out.println("✅ 5 conductores creados exitosamente");
-        } else {
-            System.out.println("✅ Ya hay " + conductores.size() + " conductores disponibles");
+        if (!conductores.isEmpty()) {
+            System.out.println("✅ " + conductores.size() + " conductores ya cargados desde archivo");
+            return; // Ya hay conductores, no crear nuevos
         }
+
+        // Solo crear conductores por defecto si NO hay ninguno en memoria
+        System.out.println("⚠️ No hay conductores registrados. Creando conductores por defecto...");
+
+        String[][] datosConductores = {
+                {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com", "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
+                {"María", "González", "31234567", "32", "maria123", "maria@gmail.com", "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
+                {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com", "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
+                {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com", "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
+                {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com", "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
+        };
+
+        for (String[] datos : datosConductores) {
+            gestorUsuarios.registrarConductor(
+                    datos[0],  // nombre
+                    datos[1],  // apellido
+                    datos[2],  // dni
+                    Integer.parseInt(datos[3]),  // edad
+                    datos[4],  // contraseña
+                    datos[5],  // gmail
+                    datos[6],  // modeloAuto
+                    datos[7],  // patenteAuto
+                    true,      // tieneAire
+                    4,         // capacidad
+                    Double.parseDouble(datos[8]),  // latitud
+                    Double.parseDouble(datos[9])   // longitud
+            );
+        }
+
+        System.out.println("✅ 5 conductores por defecto creados exitosamente");
     }
 
     // ========================================

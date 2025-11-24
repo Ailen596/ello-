@@ -136,139 +136,119 @@ public class UIComponents {
     }
 
     // ========================================
-    // COMPONENTE DE MAPA
+    // ✅ COMPONENTE DE MAPA SIMPLIFICADO
     // ========================================
 
     public VBox crearComponenteMapa(Ruta ruta) {
-        Label lblMapa = new Label("📍 Visualización del recorrido:");
-        lblMapa.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 20 0 10 0;");
-
-        // Info de la ruta
-        Label lblInfo = new Label(String.format(
-                "📏 Distancia: %s  |  ⏱️ Tiempo estimado: %s",
-                ruta.distanciaTexto(),
-                ruta.tiempoTexto()
-        ));
-        lblInfo.setStyle(
-                "-fx-font-size: 14px; -fx-text-fill: #4CAF50; -fx-font-weight: bold; " +
-                        "-fx-padding: 5 0 10 0; -fx-background-color: #E8F5E9; " +
-                        "-fx-background-radius: 5; -fx-padding: 10;"
-        );
-        lblInfo.setMaxWidth(650);
-
-        javafx.scene.web.WebView webView = new javafx.scene.web.WebView();
-        webView.setPrefHeight(450);
-        webView.setPrefWidth(650);
-
-        String htmlContent = generarHTMLMapaIframe(ruta.linkMapa());
-        webView.getEngine().loadContent(htmlContent);
-
-        Button btnVerMapaCompleto = new Button("🗺️ Abrir en Google Maps");
-        btnVerMapaCompleto.setStyle(
-                "-fx-font-size: 13px; -fx-padding: 10 20; -fx-background-color: #2196F3; " +
-                        "-fx-text-fill: white; -fx-background-radius: 5; -fx-font-weight: bold; " +
-                        "-fx-cursor: hand;"
-        );
-        btnVerMapaCompleto.setOnAction(e -> abrirEnNavegador(ruta.linkMapa()));
-
-        VBox container = new VBox(10, lblMapa, lblInfo, webView, btnVerMapaCompleto);
+        VBox container = new VBox(15);
         container.setAlignment(Pos.CENTER);
+        container.setPadding(new javafx.geometry.Insets(20));
+        container.setMaxWidth(500);
+        container.setStyle(
+                "-fx-background-color: #FFFFFF; " +
+                        "-fx-background-radius: 10; " +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 10, 0, 0, 2); " +
+                        "-fx-padding: 20;"
+        );
+
+        // Título
+        Label lblTitulo = new Label("📍 Información de la Ruta");
+        lblTitulo.setStyle(
+                "-fx-font-size: 20px; " +
+                        "-fx-font-weight: bold; " +
+                        "-fx-text-fill: #2C3E50;"
+        );
+
+        // Info de distancia y tiempo
+        HBox infoBox = new HBox(30);
+        infoBox.setAlignment(Pos.CENTER);
+
+        VBox distanciaBox = new VBox(5);
+        distanciaBox.setAlignment(Pos.CENTER);
+        Label lblDistanciaIcon = new Label("📏");
+        lblDistanciaIcon.setStyle("-fx-font-size: 24px;");
+        Label lblDistancia = new Label(ruta.distanciaTexto());
+        lblDistancia.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #27AE60;");
+        Label lblDistanciaLabel = new Label("Distancia");
+        lblDistanciaLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7F8C8D;");
+        distanciaBox.getChildren().addAll(lblDistanciaIcon, lblDistancia, lblDistanciaLabel);
+
+        VBox tiempoBox = new VBox(5);
+        tiempoBox.setAlignment(Pos.CENTER);
+        Label lblTiempoIcon = new Label("⏱️");
+        lblTiempoIcon.setStyle("-fx-font-size: 24px;");
+        Label lblTiempo = new Label(ruta.tiempoTexto());
+        lblTiempo.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #3498DB;");
+        Label lblTiempoLabel = new Label("Tiempo estimado");
+        lblTiempoLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7F8C8D;");
+        tiempoBox.getChildren().addAll(lblTiempoIcon, lblTiempo, lblTiempoLabel);
+
+        infoBox.getChildren().addAll(distanciaBox, tiempoBox);
+
+        // Separador
+        Separator separator = new Separator();
+        separator.setMaxWidth(400);
+        separator.setStyle("-fx-background-color: #ECF0F1;");
+
+        // Botón para abrir en Google Maps
+        Button btnVerMapa = new Button("🗺️  Ver ruta en Google Maps");
+        btnVerMapa.setStyle(
+                "-fx-font-size: 16px; " +
+                        "-fx-padding: 15 30; " +
+                        "-fx-background-color: #2196F3; " +
+                        "-fx-text-fill: white; " +
+                        "-fx-background-radius: 8; " +
+                        "-fx-font-weight: bold; " +
+                        "-fx-cursor: hand; " +
+                        "-fx-effect: dropshadow(gaussian, rgba(33,150,243,0.4), 10, 0, 0, 3);"
+        );
+
+        // Efecto hover
+        btnVerMapa.setOnMouseEntered(e -> {
+            btnVerMapa.setStyle(
+                    "-fx-font-size: 16px; " +
+                            "-fx-padding: 15 30; " +
+                            "-fx-background-color: #1976D2; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-radius: 8; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-cursor: hand; " +
+                            "-fx-scale-x: 1.05; " +
+                            "-fx-scale-y: 1.05; " +
+                            "-fx-effect: dropshadow(gaussian, rgba(33,150,243,0.6), 15, 0, 0, 5);"
+            );
+        });
+
+        btnVerMapa.setOnMouseExited(e -> {
+            btnVerMapa.setStyle(
+                    "-fx-font-size: 16px; " +
+                            "-fx-padding: 15 30; " +
+                            "-fx-background-color: #2196F3; " +
+                            "-fx-text-fill: white; " +
+                            "-fx-background-radius: 8; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-cursor: hand; " +
+                            "-fx-effect: dropshadow(gaussian, rgba(33,150,243,0.4), 10, 0, 0, 3);"
+            );
+        });
+
+        btnVerMapa.setOnAction(e -> abrirEnNavegador(ruta.linkMapa()));
+
+        // Nota informativa
+        Label lblNota = new Label("Se abrirá en tu navegador predeterminado");
+        lblNota.setStyle("-fx-font-size: 11px; -fx-text-fill: #95A5A6; -fx-font-style: italic;");
+
+        container.getChildren().addAll(
+                lblTitulo,
+                infoBox,
+                separator,
+                btnVerMapa,
+                lblNota
+        );
+
         return container;
     }
 
-    private String generarHTMLMapaIframe(String linkMapa) {
-        String origen = "";
-        String destino = "";
-
-        if (linkMapa.contains("/dir/")) {
-            try {
-                String path = linkMapa.substring(linkMapa.indexOf("/dir/") + 5);
-                String[] parts = path.split("/");
-                if (parts.length >= 2) {
-                    origen = parts[0];
-                    destino = parts[1];
-                }
-            } catch (Exception e) {
-                System.err.println("Error al parsear ruta: " + e.getMessage());
-            }
-        }
-
-        String embedUrl;
-        if (!origen.isEmpty() && !destino.isEmpty()) {
-            try {
-                String encodedOrigin = java.net.URLEncoder.encode(origen, java.nio.charset.StandardCharsets.UTF_8);
-                String encodedDestination = java.net.URLEncoder.encode(destino, java.nio.charset.StandardCharsets.UTF_8);
-
-                // Agregar idioma español y región Argentina
-                embedUrl = String.format(
-                        "https://www.google.com/maps/embed/v1/directions?key=%s&origin=%s&destination=%s&language=es&region=AR",
-                        API_KEY, encodedOrigin, encodedDestination
-                );
-            } catch (Exception e) {
-                embedUrl = generarMapaCentradoArgentina();
-            }
-        } else {
-            // Si no hay ruta, mostrar mapa centrado en Argentina completa
-            embedUrl = generarMapaCentradoArgentina();
-        }
-
-        return """
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <style>
-                * {
-                    margin: 0;
-                    padding: 0;
-                    box-sizing: border-box;
-                }
-                body { 
-                    background: linear-gradient(135deg, #667eea 0%%, #764ba2 100%%);
-                    overflow: hidden;
-                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                }
-                .map-wrapper {
-                    width: 100%%;
-                    height: 100vh;
-                    padding: 10px;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                }
-                .map-container {
-                    width: 100%%;
-                    height: 100%%;
-                    border-radius: 12px;
-                    overflow: hidden;
-                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-                }
-                iframe { 
-                    width: 100%%; 
-                    height: 100%%; 
-                    border: none;
-                }
-            </style>
-        </head>
-        <body>
-            <div class="map-wrapper">
-                <div class="map-container">
-                    <iframe src="%s" allowfullscreen loading="lazy"></iframe>
-                </div>
-            </div>
-        </body>
-        </html>
-        """.formatted(embedUrl);
-    }
-
-    // AGREGAR ESTE MÉTODO NUEVO
-    private String generarMapaCentradoArgentina() {
-        // Centro geográfico de Argentina con zoom para ver todo el país
-        return String.format(
-                "https://www.google.com/maps/embed/v1/view?key=%s&center=-38.4161,-63.6167&zoom=5&language=es",
-                API_KEY
-        );
-    }
     private void abrirEnNavegador(String url) {
         try {
             java.awt.Desktop.getDesktop().browse(new java.net.URI(url));

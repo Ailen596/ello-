@@ -1,6 +1,7 @@
 package Main;
 
 import Viajes.Viaje;
+import Viajes.TipoViaje;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -10,8 +11,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Random;
+import java.util.Optional;
 
 public class Sistema {
 
@@ -21,30 +23,22 @@ public class Sistema {
     private GestorUsuarios gestorUsuarios;
     private List<Viaje> viajes;
     private ObjectMapper objectMapper;
+    private ServicioConductorCercano servicioConductorCercano; // ✅ NUEVO
 
     // CONSTRUCTOR
     public Sistema(GestorUsuarios gestorUsuarios) {
         this.gestorUsuarios = gestorUsuarios;
         this.objectMapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-
+        this.servicioConductorCercano = new ServicioConductorCercano(); // ✅ NUEVO
         this.viajes = cargarViajes();
     }
 
     // ========================================
-    // FACHADA DE LOGIN - ✅ CON VALIDACIÓN DE CONTRASEÑA
+    // FACHADA DE LOGIN - CON VALIDACIÓN DE CONTRASEÑA
     // ========================================
-    /**
-     * Intenta iniciar sesión validando email Y contraseña.
-     * Ejecuta la lógica de negocio (como activar al conductor).
-     *
-     * @param email      Email del usuario a loguear.
-     * @param contrasena Contraseña del usuario.
-     * @return Resultado del login.
-     */
     public ResultadoLogin iniciarSesionYActivar(String email, String contrasena) {
         var resultadoBusqueda = gestorUsuarios.iniciarSesion(email);
 
-        // Usuario no encontrado
         if (resultadoBusqueda.isEmpty()) {
             System.out.println("❌ Usuario no encontrado: " + email);
             return ResultadoLogin.USUARIO_NO_ENCONTRADO;
@@ -52,17 +46,15 @@ public class Sistema {
 
         Usuario usuario = resultadoBusqueda.get();
 
-        // ✅ VALIDAR CONTRASEÑA
         if (!usuario.getContrasena().equals(contrasena)) {
             System.out.println("❌ Contraseña incorrecta para: " + email);
             return ResultadoLogin.CONTRASENA_INCORRECTA;
         }
 
-        // ✅ Login exitoso - Aplicar lógica de negocio
         System.out.println("✅ Login exitoso: " + email);
 
         if (usuario instanceof Conductor conductor) {
-            activarConductor(conductor); // Activa y persiste
+            activarConductor(conductor);
             return ResultadoLogin.CONDUCTOR_LOGUEADO;
         }
 
@@ -74,31 +66,37 @@ public class Sistema {
     }
 
     // ========================================
-    // FACHADA: LÓGICA DE NEGOCIO DEL CONDUCTOR
+    // LÓGICA DE NEGOCIO DEL CONDUCTOR
     // ========================================
 
-    // Activa el conductor y persiste el estado
     public void activarConductor(Conductor conductor) {
         if (conductor != null) {
             conductor.setDisponible(true);
-            gestorUsuarios.guardarUsuarios(); // Persistencia
+            gestorUsuarios.guardarUsuarios();
             System.out.println("✅ Conductor activado: " + conductor.nombreCompleto());
         }
     }
 
-    // Desactiva el conductor y persiste el estado
     public void desactivarConductor(Conductor conductor) {
         if (conductor != null) {
             conductor.setDisponible(false);
-            gestorUsuarios.guardarUsuarios(); // Persistencia
+            gestorUsuarios.guardarUsuarios();
             System.out.println("⚠️ Conductor desactivado: " + conductor.nombreCompleto());
         }
     }
 
     // ========================================
-    // OBTENER CONDUCTOR DISPONIBLE
+    // ✅ MEJORADO: OBTENER CONDUCTOR DISPONIBLE CON STREAMS
     // ========================================
-    public Conductor obtenerConductorDisponible() {
+
+    /**
+     * Obtiene el conductor disponible más cercano al cliente.
+     * Usa ServicioConductorCercano con Java Streams.
+     *
+     * @param ubicacionCliente Ubicación del cliente (opcional)
+     * @return Conductor asignado o null si no hay disponibles
+     */
+    public Conductor obtenerConductorDisponible(Conductor.Coordenada ubicacionCliente) {
         List<Conductor> disponibles = gestorUsuarios.obtenerConductoresDisponibles();
 
         if (disponibles.isEmpty()) {
@@ -106,11 +104,80 @@ public class Sistema {
             return null;
         }
 
-        // Simular la selección de un conductor al azar
-        Random random = new Random();
-        Conductor seleccionado = disponibles.get(random.nextInt(disponibles.size()));
-        System.out.println("✅ Conductor asignado: " + seleccionado.nombreCompleto());
-        return seleccionado;
+        // Si no hay ubicación del cliente, usar ubicación por defecto (centro de Rosario)
+        Conductor.Coordenada ubicacion = ubicacionCliente != null
+                ? ubicacionCliente
+                : new Conductor.Coordenada(-32.9468, -60.6393);
+
+        // DEBUG: Mostrar información detallada
+        servicioConductorCercano.debugConductores(disponibles, ubicacion);
+
+        // Buscar conductor más cercano usando Streams
+        Optional<Conductor> conductorOpt = servicioConductorCercano
+                .encontrarMasCercano(disponibles, ubicacion);
+
+        if (conductorOpt.isPresent()) {
+            Conductor seleccionado = conductorOpt.get();
+            double distancia = seleccionado.distanciaA(ubicacion);
+
+            System.out.println("✅ Conductor asignado: " + seleccionado.nombreCompleto());
+            System.out.println("   📍 Distancia al cliente: " + String.format("%.2f km", distancia));
+            System.out.println("   🚗 Auto: " + seleccionado.getModeloAuto());
+            System.out.println("   📍 Ubicación actual: " + seleccionado.getUbicacion());
+
+            return seleccionado;
+        }
+
+        System.out.println("❌ No se pudo asignar conductor");
+        return null;
+    }
+
+    /**
+     * Sobrecarga del método anterior para mantener compatibilidad.
+     * Si no se pasa ubicación, usa el centro de Rosario.
+     */
+    public Conductor obtenerConductorDisponible() {
+        return obtenerConductorDisponible(null);
+    }
+
+    /**
+     * ✅ NUEVO: Obtiene conductor cercano para un tipo de viaje específico
+     * Usa preferencia por premium si el viaje es Lujo
+     */
+    public Conductor obtenerConductorParaViaje(Conductor.Coordenada ubicacionCliente,
+                                               TipoViaje tipoViaje) {
+        List<Conductor> disponibles = gestorUsuarios.obtenerConductoresDisponibles();
+
+        if (disponibles.isEmpty()) {
+            return null;
+        }
+
+        Conductor.Coordenada ubicacion = ubicacionCliente != null
+                ? ubicacionCliente
+                : new Conductor.Coordenada(-32.9468, -60.6393);
+
+        // Si es viaje de lujo, preferir conductores premium
+        boolean preferirPremium = (tipoViaje == TipoViaje.Lujo);
+
+        Optional<Conductor> conductorOpt = servicioConductorCercano
+                .encontrarConPreferencia(disponibles, ubicacion, preferirPremium);
+
+        return conductorOpt.orElse(null);
+    }
+
+    /**
+     * ✅ NUEVO: Obtiene estadísticas de conductores disponibles
+     */
+    public ServicioConductorCercano.EstadisticasConductores obtenerEstadisticasConductores(
+            Conductor.Coordenada ubicacionCliente) {
+
+        List<Conductor> disponibles = gestorUsuarios.obtenerConductoresDisponibles();
+
+        Conductor.Coordenada ubicacion = ubicacionCliente != null
+                ? ubicacionCliente
+                : new Conductor.Coordenada(-32.9468, -60.6393);
+
+        return servicioConductorCercano.calcularEstadisticas(disponibles, ubicacion);
     }
 
     // ========================================
@@ -148,7 +215,6 @@ public class Sistema {
             System.err.println("❌ Error al cargar viajes (archivo corrupto): " + e.getMessage());
             System.err.println("   Se creará un nuevo archivo al guardar el próximo viaje.");
 
-            // OPCIÓN: Hacer backup del archivo corrupto
             try {
                 Files.copy(archivo.toPath(),
                         new File(ARCHIVO_VIAJES + ".backup").toPath(),
