@@ -5,9 +5,9 @@
   "edad" : 28,
   "contrasena" : "carlos123",
   "gmail" : "carlos@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
-  "disponible" : true,
-  "premium" : true,
+  "fechaRegistro" : "2025-11-23",
+  "disponible" : false,
+  "premium" : false,
   "ubicacion" : {
     "latitud" : -32.9468,
     "longitud" : -60.6393
@@ -23,9 +23,9 @@
   "edad" : 32,
   "contrasena" : "maria123",
   "gmail" : "maria@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
+  "fechaRegistro" : "2025-11-23",
   "disponible" : true,
-  "premium" : true,
+  "premium" : false,
   "ubicacion" : {
     "latitud" : -32.95,
     "longitud" : -60.64
@@ -41,9 +41,9 @@
   "edad" : 25,
   "contrasena" : "juan123",
   "gmail" : "juan.conductor@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
+  "fechaRegistro" : "2025-11-23",
   "disponible" : true,
-  "premium" : true,
+  "premium" : false,
   "ubicacion" : {
     "latitud" : -32.955,
     "longitud" : -60.645
@@ -59,9 +59,9 @@
   "edad" : 30,
   "contrasena" : "ana123",
   "gmail" : "ana@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
+  "fechaRegistro" : "2025-11-23",
   "disponible" : true,
-  "premium" : true,
+  "premium" : false,
   "ubicacion" : {
     "latitud" : -32.94,
     "longitud" : -60.635
@@ -77,9 +77,9 @@
   "edad" : 27,
   "contrasena" : "pedro123",
   "gmail" : "pedro@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
+  "fechaRegistro" : "2025-11-23",
   "disponible" : true,
-  "premium" : true,
+  "premium" : false,
   "ubicacion" : {
     "latitud" : -32.952,
     "longitud" : -60.642
@@ -89,13 +89,50 @@
   "tieneAireAcondicionado" : true,
   "capacidadPasajeros" : 4
 }, {
+  "tipoUsuario" : "Cliente",
   "nombre" : "Julian",
   "apellido" : "Fernandez",
   "dni" : "44523212",
   "edad" : 22,
-  "contrasena" : "julipro",
+  "contrasena" : "123456",
   "gmail" : "julian@gmail.com",
-  "fechaRegistro" : [ 2025, 11, 23 ],
+  "fechaRegistro" : "2025-11-23",
   "viajesRealizados" : 0,
   "historialViajes" : [ ]
+}, {
+  "nombre" : "Raul",
+  "apellido" : "Fernandez",
+  "dni" : "22356896",
+  "edad" : 55,
+  "contrasena" : "123456",
+  "gmail" : "raul@gmail.com",
+  "fechaRegistro" : "2025-11-23",
+  "disponible" : true,
+  "premium" : false,
+  "ubicacion" : {
+    "latitud" : -32.9463153,
+    "longitud" : -60.65369269999999
+  },
+  "modeloAuto" : "VW T-Cross",
+  "patenteAuto" : "ABC123",
+  "tieneAireAcondicionado" : true,
+  "capacidadPasajeros" : 5
+}, {
+  "nombre" : "Fiorela",
+  "apellido" : "Viani",
+  "dni" : "46598698",
+  "edad" : 22,
+  "contrasena" : "123456",
+  "gmail" : "fifi@gmail.com",
+  "fechaRegistro" : "2025-11-23",
+  "disponible" : true,
+  "premium" : false,
+  "ubicacion" : {
+    "latitud" : -32.9335182,
+    "longitud" : -60.71935219999999
+  },
+  "modeloAuto" : "Toyota corola",
+  "patenteAuto" : "ABC213",
+  "tieneAireAcondicionado" : false,
+  "capacidadPasajeros" : 6
 } ]

@@ -1,12 +1,8 @@
 package Main;
 
 import Viajes.*;
-import com.google.maps.GeocodingApi;
-import com.google.maps.model.GeocodingResult;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.Comparator;
 
 public class SistemaFachada {
 
@@ -17,17 +13,16 @@ public class SistemaFachada {
     private final SistemaTarifas sistemaTarifas;
     private final SistemaDescuentos sistemaDescuentos;
 
-
     public SistemaFachada() {
-        System.out.println("\n🔧 Inicializando Sistema Fachada...");
         this.gestorUsuarios = new GestorUsuarios();
         this.sistema = new Sistema(gestorUsuarios);
         this.placesService = new GooglePlacesService("AIzaSyANSjuB18QTmlgtVaLy7KpAhs-GaihbdJ0");
         this.distanceCalculator = new DistanceCalculator();
         this.sistemaTarifas = new SistemaTarifas();
         this.sistemaDescuentos = new SistemaDescuentos();
+
+        // Inicializar conductores por defecto SOLO si no existen
         inicializarConductoresPorDefecto();
-        System.out.println("✅ Sistema Fachada inicializado\n");
     }
 
     // ========================================
@@ -71,8 +66,12 @@ public class SistemaFachada {
         sistema.desactivarConductor(conductor);
     }
 
+    public Conductor obtenerConductorDisponible() {
+        return sistema.obtenerConductorDisponible();
+    }
+
     // ========================================
-    // AUTOCOMPLETADO Y RUTAS
+    // AUTOCOMPLETADO DE LUGARES
     // ========================================
 
     public CompletableFuture<List<String>> autocompletarAsync(String texto) {
@@ -85,6 +84,35 @@ public class SistemaFachada {
             }
         });
     }
+
+    /**
+     * Obtiene las coordenadas de una dirección usando Google Places API
+     */
+    public CompletableFuture<AppController.Coordenadas> obtenerCoordenadasAsync(String direccion) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                // Obtener el placeId de la dirección
+                String placeId = placesService.obtenerPlaceId(direccion);
+
+                // Obtener los detalles del lugar (incluye coordenadas)
+                var detalles = placesService.obtenerDetalles(placeId);
+
+                double lat = detalles.geometry.location.lat;
+                double lng = detalles.geometry.location.lng;
+
+                return new AppController.Coordenadas(lat, lng);
+
+            } catch (Exception e) {
+                System.err.println("❌ Error al obtener coordenadas: " + e.getMessage());
+                // Retornar coordenadas por defecto (Centro de Rosario)
+                return new AppController.Coordenadas(-32.9468, -60.6393);
+            }
+        });
+    }
+
+    // ========================================
+    // CÁLCULO DE RUTAS
+    // ========================================
 
     public CompletableFuture<Ruta> calcularRutaAsync(String origen, String destino) {
         return CompletableFuture.supplyAsync(() -> {
@@ -102,18 +130,25 @@ public class SistemaFachada {
 
     public ResultadoPrecio calcularPrecioViaje(Ruta ruta, Cliente cliente, TipoViaje tipo,
                                                String origen, String destino) {
+
         double[] descuentos = sistemaDescuentos.calcularTodosLosDescuentos(
-                cliente, origen, destino
+                cliente,
+                origen,
+                destino
         );
 
         SistemaTarifas.ResultadoTarifa resultado = sistemaTarifas.calcularTarifaConDescuentos(
-                ruta.distanciaMetros(), tipo, descuentos
+                ruta.distanciaMetros(),
+                tipo,
+                descuentos
         );
 
         String resumenDescuentos = "";
         if (descuentos.length > 0) {
             resumenDescuentos = sistemaDescuentos.obtenerResumenDescuentos(
-                    cliente, origen, destino
+                    cliente,
+                    origen,
+                    destino
             );
         }
 
@@ -127,52 +162,21 @@ public class SistemaFachada {
     }
 
     // ========================================
-    // ✅ GESTIÓN DE VIAJES MEJORADA
+    // GESTIÓN DE VIAJES
     // ========================================
 
-    /**
-     * ✅ VERSIÓN ORIGINAL (sin parámetro destino) - para mantener compatibilidad
-     */
-    public ResultadoViaje crearViaje(Ruta ruta, Cliente cliente, TipoViaje tipo) {
-        return crearViaje(ruta, cliente, tipo, null);
-    }
-
-    /**
-     * ✅ VERSIÓN CON ACTUALIZACIÓN DE UBICACIÓN
-     */
     public ResultadoViaje crearViaje(Ruta ruta, Cliente cliente, TipoViaje tipo, String destino) {
         if (cliente == null) {
             return new ResultadoViaje(false, "No hay cliente en sesión", null);
         }
 
-        // ✅ Obtener conductor compatible con el tipo de viaje
-        Conductor conductor = obtenerConductorParaTipoViaje(tipo);
+        Conductor conductor = sistema.obtenerConductorDisponible();
 
         if (conductor == null) {
-            String mensaje = switch (tipo) {
-                case Estandar -> "No hay conductores disponibles";
-                case XL -> "No hay conductores XL disponibles (se requiere capacidad 5+)";
-                case Lujo -> "No hay conductores premium disponibles para viajes de lujo";
-            };
-            return new ResultadoViaje(false, mensaje, null);
+            return new ResultadoViaje(false, "No hay conductores disponibles", null);
         }
 
-        // Marcar conductor como no disponible
         conductor.setDisponible(false);
-
-        // ✅ ACTUALIZAR UBICACIÓN DEL CONDUCTOR AL DESTINO usando Streams
-        if (destino != null && !destino.trim().isEmpty()) {
-            actualizarUbicacionConductorAlDestino(conductor, destino)
-                    .ifPresentOrElse(
-                            nuevaUbicacion -> {
-                                conductor.setUbicacion(nuevaUbicacion);
-                                System.out.println("✅ Ubicación del conductor actualizada a: " + nuevaUbicacion);
-                            },
-                            () -> System.err.println("⚠️ No se pudo actualizar la ubicación del conductor")
-                    );
-        }
-
-        // Guardar cambios
         gestorUsuarios.guardarUsuarios();
 
         Viaje viaje = switch (tipo) {
@@ -186,139 +190,49 @@ public class SistemaFachada {
         return new ResultadoViaje(true, "Viaje creado exitosamente", viaje);
     }
 
-    /**
-     * ✅ NUEVO: Obtiene conductor compatible con tipo de viaje usando Streams
-     */
-    private Conductor obtenerConductorParaTipoViaje(TipoViaje tipo) {
-        List<Conductor> disponibles = gestorUsuarios.obtenerConductoresDisponibles();
-
-        if (disponibles.isEmpty()) {
-            return null;
-        }
-
-        // Ubicación por defecto (centro de Rosario)
-        Conductor.Coordenada ubicacionCliente = new Conductor.Coordenada(-32.9468, -60.6393);
-
-        System.out.println("🔍 Buscando conductor para viaje tipo: " + tipo);
-
-        // ✅ Filtrar conductores según requisitos del tipo de viaje
-        Optional<Conductor> conductorOpt = disponibles.stream()
-                .filter(c -> esCompatibleConTipoViaje(c, tipo))
-                .peek(c -> System.out.println("   ✓ Candidato: " + c.nombreCompleto() +
-                        " - Distancia: " + String.format("%.2f km", c.distanciaA(ubicacionCliente))))
-                .min(Comparator.comparingDouble(c -> c.distanciaA(ubicacionCliente)));
-
-        if (conductorOpt.isPresent()) {
-            Conductor seleccionado = conductorOpt.get();
-            System.out.println("✅ Conductor asignado: " + seleccionado.nombreCompleto());
-            return seleccionado;
-        }
-
-        System.out.println("❌ No hay conductores compatibles disponibles");
-        return null;
-    }
-
-    /**
-     * ✅ NUEVO: Verifica si un conductor es compatible con el tipo de viaje
-     */
-    private boolean esCompatibleConTipoViaje(Conductor conductor, TipoViaje tipo) {
-        return switch (tipo) {
-            case Estandar -> true; // Cualquier conductor puede hacer viajes estándar
-            case XL -> conductor.getCapacidadPasajeros() >= 5; // Se requiere auto grande
-            case Lujo -> conductor.isPremium(); // Solo conductores premium
-        };
-    }
-
-    /**
-     * ✅ NUEVO: Actualiza ubicación del conductor al destino usando Streams
-     */
-    private Optional<Conductor.Coordenada> actualizarUbicacionConductorAlDestino(
-            Conductor conductor,
-            String destino) {
-
-        if (destino == null || destino.trim().isEmpty()) {
-            return Optional.empty();
-        }
-
-        try {
-            String destinoCompleto = destino + ", Rosario, Santa Fe, Argentina";
-
-            GeocodingResult[] results = GeocodingApi.geocode(
-                    distanceCalculator.context,
-                    destinoCompleto
-            ).await();
-
-            // ✅ Usar Streams para procesar resultados
-            return java.util.Arrays.stream(results)
-                    .findFirst()
-                    .map(result -> result.geometry.location)
-                    .map(location -> new Conductor.Coordenada(
-                            location.lat,
-                            location.lng
-                    ));
-
-        } catch (Exception e) {
-            System.err.println("❌ Error al geocodificar destino: " + e.getMessage());
-            return Optional.empty();
-        }
-    }
-
     // ========================================
-    // INICIALIZACIÓN DE CONDUCTORES
+    // INICIALIZACIÓN DE CONDUCTORES POR DEFECTO
     // ========================================
 
     private void inicializarConductoresPorDefecto() {
-        // ✅ CAMBIO: Ahora busca usuarios.json
-        java.io.File archivoUsuarios = new java.io.File("usuarios.json");
-        boolean archivoExiste = archivoUsuarios.exists();
-        int totalUsuarios = gestorUsuarios.getTotalUsuarios();
+        // ✅ CAMBIO: Solo verificar si hay conductores EN MEMORIA
+        // No verificar el archivo, porque GestorUsuarios ya lo cargó
+        List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
 
-        System.out.println("\n🔍 VERIFICANDO INICIALIZACIÓN DE CONDUCTORES");
-        System.out.println("   📁 ¿Archivo usuarios.json existe? " + (archivoExiste ? "✅ SÍ" : "❌ NO"));
-        System.out.println("   👥 Total usuarios en memoria: " + totalUsuarios);
-
-        if (!archivoExiste || totalUsuarios == 0) {
-            System.out.println("   ⚠️  No hay datos previos. Creando conductores por defecto...");
-            crearConductoresPorDefecto();
-        } else {
-            System.out.println("   ✅ Ya hay usuarios cargados. NO se crearán conductores por defecto.");
-
-            List<Conductor> conductores = gestorUsuarios.obtenerConductoresDisponibles();
-            List<Cliente> clientes = gestorUsuarios.obtenerTodosLosClientes();
-
-            System.out.println("   📊 Usuarios cargados:");
-            System.out.println("      🚗 Conductores: " + conductores.size());
-            System.out.println("      👤 Clientes: " + clientes.size());
+        if (!conductores.isEmpty()) {
+            System.out.println("✅ " + conductores.size() + " conductores ya cargados desde archivo");
+            return; // Ya hay conductores, no crear nuevos
         }
 
-        System.out.println("════════════════════════════════════════\n");
-    }
+        // Solo crear conductores por defecto si NO hay ninguno en memoria
+        System.out.println("⚠️ No hay conductores registrados. Creando conductores por defecto...");
 
-    private void crearConductoresPorDefecto() {
         String[][] datosConductores = {
-                {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com",
-                        "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
-                {"María", "González", "31234567", "32", "maria123", "maria@gmail.com",
-                        "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
-                {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com",
-                        "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
-                {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com",
-                        "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
-                {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com",
-                        "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
+                {"Carlos", "Pérez", "30123456", "28", "carlos123", "carlos@gmail.com", "Toyota Corolla 2020", "ABC123", "-32.9468", "-60.6393"},
+                {"María", "González", "31234567", "32", "maria123", "maria@gmail.com", "Honda Civic 2019", "DEF456", "-32.9500", "-60.6400"},
+                {"Juan", "Rodríguez", "32345678", "25", "juan123", "juan.conductor@gmail.com", "Chevrolet Onix 2021", "GHI789", "-32.9550", "-60.6450"},
+                {"Ana", "Martínez", "33456789", "30", "ana123", "ana@gmail.com", "Ford Focus 2018", "JKL012", "-32.9400", "-60.6350"},
+                {"Pedro", "López", "34567890", "27", "pedro123", "pedro@gmail.com", "Volkswagen Gol 2020", "MNO345", "-32.9520", "-60.6420"}
         };
 
-        int creados = 0;
         for (String[] datos : datosConductores) {
-            boolean exito = gestorUsuarios.registrarConductor(
-                    datos[0], datos[1], datos[2], Integer.parseInt(datos[3]),
-                    datos[4], datos[5], datos[6], datos[7], true, 4,
-                    Double.parseDouble(datos[8]), Double.parseDouble(datos[9])
+            gestorUsuarios.registrarConductor(
+                    datos[0],  // nombre
+                    datos[1],  // apellido
+                    datos[2],  // dni
+                    Integer.parseInt(datos[3]),  // edad
+                    datos[4],  // contraseña
+                    datos[5],  // gmail
+                    datos[6],  // modeloAuto
+                    datos[7],  // patenteAuto
+                    true,      // tieneAire
+                    4,         // capacidad
+                    Double.parseDouble(datos[8]),  // latitud
+                    Double.parseDouble(datos[9])   // longitud
             );
-            if (exito) creados++;
         }
 
-        System.out.println("   ✅ " + creados + " conductores creados exitosamente");
+        System.out.println("✅ 5 conductores por defecto creados exitosamente");
     }
 
     // ========================================
@@ -334,7 +248,11 @@ public class SistemaFachada {
     // RECORDS
     // ========================================
 
-    public record ResultadoViaje(boolean exitoso, String mensaje, Viaje viaje) {}
+    public record ResultadoViaje(
+            boolean exitoso,
+            String mensaje,
+            Viaje viaje
+    ) {}
 
     public record ResultadoPrecio(
             double tarifaBase,
@@ -343,21 +261,4 @@ public class SistemaFachada {
             String resumenDescuentos,
             String detalleCompleto
     ) {}
-
-    public CompletableFuture<AppController.Coordenadas> obtenerCoordenadasAsync(String direccion) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                String placeId = placesService.obtenerPlaceId(direccion);
-                var detalles = placesService.obtenerDetalles(placeId);
-
-                double lat = detalles.geometry.location.lat;
-                double lon = detalles.geometry.location.lng;
-
-                return new AppController.Coordenadas(lat, lon);
-            } catch (Exception e) {
-                // Fallback: Centro de Rosario
-                return new AppController.Coordenadas(-32.9468, -60.6393);
-            }
-        });
-    }
 }

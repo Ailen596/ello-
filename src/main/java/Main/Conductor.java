@@ -10,7 +10,7 @@ public final class Conductor extends Usuario {
     private boolean tieneAireAcondicionado;
     private int capacidadPasajeros;
 
-    // Constructor vacío (necesario para Jackson)
+    // Constructor vacío para Jackson
     public Conductor() {
         super();
         this.disponible = true;
@@ -22,7 +22,7 @@ public final class Conductor extends Usuario {
         this.capacidadPasajeros = 4;
     }
 
-    // Constructor para registro
+    // Constructor completo
     public Conductor(String nombre, String apellido, String dni, int edad,
                      String contrasena, String gmail,
                      String modeloAuto, String patenteAuto,

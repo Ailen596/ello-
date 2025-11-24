@@ -876,7 +876,7 @@ public class UIFactory {
 
         new Thread(() -> {
             try {
-                Thread.sleep(3000);
+                Thread.sleep(20000);
                 Platform.runLater(() -> controller.navegarA(Pantalla.BIENVENIDA_CLIENTE));
             } catch (InterruptedException ex) {
                 ex.printStackTrace();
